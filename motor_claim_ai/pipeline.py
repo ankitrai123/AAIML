@@ -9,14 +9,17 @@ import config
 from utils import validation
 from utils.image_processing import decode, to_model_input, jpg_b64, overlay, region_box
 from models import severity_classifier, damage_detection, claim_routing, model_loader
+from utils import result_cache
 from business import decision_engine
 from explainability.gradcam import gradcam
 
 AUDIT = config.DATA / "audit_log.jsonl"
 
-def assess(files, info: dict, aggregation="worst", threshold=None, routing_model=None, save_uploads=True):
+def assess(files, info: dict, aggregation="worst", threshold=None, routing_model=None, save_uploads=True,
+           sample_names=(), log_it=True):
     t0 = time.time(); stages = []
     photos, hashes = [], []
+    precomputed_ms = 0.0          # image-step time measured when the cached sample results were computed
     def stage(name, t):
         stages.append(dict(stage=name, ms=round((time.time() - t) * 1000, 1)))
     for fname, data in files:
@@ -31,26 +34,38 @@ def assess(files, info: dict, aggregation="worst", threshold=None, routing_model
         q = validation.quality(bgr, hashes); hashes.append(validation.imagehash.hex_to_hash(q["phash"]))
         stage(f"quality:{fname}", t)
         t = time.time()
-        sev = severity_classifier.predict_cnn(bgr)
-        base = severity_classifier.predict_baseline(bgr)
-        stage(f"severity:{fname}", t)
-        label, conf, score = severity_classifier.summarise(sev["probs"])
+        is_sample = fname in sample_names
+        ck = result_cache.photo_key(data); hit = result_cache.get(ck)
         x = to_model_input(bgr)
-        cam = None; box = None
-        if sev["mode"] == "trained":
-            t = time.time()
-            _, model = model_loader.load_cnn(sev["model"])
-            g = gradcam(model, x, config.SEVERITY_LABELS.index(label))
-            cam = jpg_b64(overlay(x, g["heatmap"])); box = region_box(g["heatmap"])
-            stage(f"gradcam:{fname}", t)
-        token = None
-        if save_uploads:
+        if hit:                                   # image-model outputs computed earlier by the same models
+            sev, base, cam, box = hit["sev"], hit["base"], hit["cam"], hit["box"]
+            precomputed_ms += float(hit.get("ms", 0))
+            label, conf, score = severity_classifier.summarise(sev["probs"])
+            stage(f"severity+gradcam (pre-computed):{fname}", t)
+        else:
+            t_img = time.time()
+            sev = severity_classifier.predict_cnn(bgr)
+            base = severity_classifier.predict_baseline(bgr)
+            stage(f"severity:{fname}", t)
+            label, conf, score = severity_classifier.summarise(sev["probs"])
+            cam = None; box = None
+            if sev["mode"] == "trained":
+                t = time.time()
+                _, model = model_loader.load_cnn(sev["model"])
+                g = gradcam(model, x, config.SEVERITY_LABELS.index(label))
+                cam = jpg_b64(overlay(x, g["heatmap"])); box = region_box(g["heatmap"])
+                stage(f"gradcam:{fname}", t)
+            if sev["mode"] == "trained":
+                result_cache.put(ck, dict(sev=sev, base=base, cam=cam, box=box, ms=round((time.time() - t_img) * 1000, 1)),
+                                 persist=is_sample)
+        token = f"sample:{fname}" if is_sample else None
+        if save_uploads and not is_sample:
             token = uuid.uuid4().hex[:12]
             (config.UPLOADS / f"{token}.jpg").write_bytes(
                 __import__("cv2").imencode(".jpg", bgr)[1].tobytes())
         det = damage_detection.detect(bgr, box, info.get("damage_category"), info.get("component"))
         b_label, b_conf, b_score = severity_classifier.summarise(base["probs"])
-        photos.append(dict(name=fname, token=token, original=jpg_b64(x), gradcam=cam, region=box, quality=q,
+        photos.append(dict(name=fname, token=token, cached=bool(hit), original=jpg_b64(x), gradcam=cam, region=box, quality=q,
                            severity=dict(label=label, confidence=conf, score=score, **sev),
                            baseline=dict(label=b_label, confidence=b_conf, score=b_score, probs=base["probs"],
                                          model=base["model"]),
@@ -92,10 +107,13 @@ def assess(files, info: dict, aggregation="worst", threshold=None, routing_model
                       hidden_damage_risk="rule-based signal", damage_category=
                       "claimant-reported" if info.get("damage_category") else "default for predicted severity"),
                   decision=decision, timing=dict(total_ms=round(total, 1), stages=stages,
-                                                 within_90s=total < 90_000),
+                                                 within_90s=total + precomputed_ms < 90_000,
+                                                 precomputed_photos=sum(1 for p in ok if p.get("cached")),
+                                                 precomputed_ms=round(precomputed_ms, 1)),
                   model_version=config.MODEL_VERSION, routing_model=routing_model or config.DEPLOYED_ROUTING_MODEL)
     result["narratives"] = narratives(result)
-    log(result)
+    if log_it:
+        log(result)
     return result
 
 def _inr(v):

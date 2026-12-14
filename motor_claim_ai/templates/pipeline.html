@@ -63,7 +63,7 @@ SECTIONS.pipeline = function (root) {
     try {
       live = await App.post('/api/assess', fd);
       for (let i = 0; i < N.length; i++) { await new Promise(r => setTimeout(r, 140)); App.$$('.pnode', nodes)[i].style.opacity = 1; }
-      App.$('#ppLive', root).innerHTML = `<div class="mb-2">Claim <b>${live.claim_ref}</b> → ${App.trackPill(live.decision.route)} in <b>${(live.timing.total_ms / 1000).toFixed(2)} s</b></div>
+      App.$('#ppLive', root).innerHTML = `<div class="mb-2">Claim <b>${live.claim_ref}</b> → ${App.trackPill(live.decision.route)} in <b>${((live.timing.total_ms + (live.timing.precomputed_ms || 0)) / 1000).toFixed(2)} s</b>${live.timing.precomputed_photos ? ' <span class="small muted" title="Image-model outputs for these sample photos were computed earlier by the same models; this time includes the image step as measured then">(image step pre-computed)</span>' : ''}</div>
         <dl class="kv"><dt>Photos</dt><dd>${live.photos.length} (severe + moderate samples)</dd><dt>Severity</dt><dd>${App.sevPill(live.severity.label)} score ${live.severity.score.toFixed(2)}</dd>
         <dt>Confidence</dt><dd>${App.pct(live.decision.confidence)} vs threshold ${App.pct(live.decision.threshold)}</dd><dt>Escalations</dt><dd>${live.decision.escalations.length ? live.decision.escalations.map(e => e.code).join(', ') : 'none'}</dd></dl>
         <p class="note blue">Click any stage above: its panel now shows this claim's real output.</p>`;
