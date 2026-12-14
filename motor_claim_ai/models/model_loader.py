@@ -1,5 +1,5 @@
 """Registry of trained models + their evaluation metrics (single source of truth)."""
-import json, os, threading
+import json, os, threading, time
 import joblib
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
 import config
@@ -37,14 +37,33 @@ def load_cnn(name=None):
         return None, None
     with _lock:
         if name not in _models:
-            full = config.ARTIFACTS / f"cnn_{name}.keras"
-            if full.exists():
-                import tensorflow as tf
-                from models.preprocess_layers import PreprocessLayer  # noqa: registers class
-                _models[name] = tf.keras.models.load_model(full, compile=False, safe_mode=False)
-            else:
-                _models[name] = _rebuild(name)
+            failed = _failed.get(name)
+            if failed and time.time() - failed[0] < 300:     # don't retry a slow failing load on every click
+                raise failed[1]
+            try:
+                _models[name] = _load_full(name) or _rebuild(name)
+                _failed.pop(name, None)
+            except Exception as e:
+                _failed[name] = (time.time(), e)
+                raise
     return name, _models[name]
+
+_failed = {}
+
+def _load_full(name):
+    """The saved trained network (shipped for the deployed model); None if absent or unreadable."""
+    full = config.ARTIFACTS / f"cnn_{name}.keras"
+    if not full.exists():
+        return None
+    try:
+        import tensorflow as tf
+        from models.preprocess_layers import PreprocessLayer  # noqa: registers class
+        return tf.keras.models.load_model(full, compile=False, safe_mode=False)
+    except Exception:
+        import traceback
+        print(f" * Could not read {full.name}; rebuilding from the ImageNet backbone + trained head:", flush=True)
+        traceback.print_exc()
+        return None
 
 BACKBONES = {"mobilenet_v2": "MobileNetV2", "efficientnet_b0": "EfficientNetB0",
              "resnet50": "ResNet50", "convnext_tiny": "ConvNeXtTiny"}
