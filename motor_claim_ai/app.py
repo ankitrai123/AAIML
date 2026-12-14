@@ -74,7 +74,7 @@ def api_override_metrics():
     data = body()
     if not isinstance(data, dict):
         raise ValueError("Expected a JSON object")
-    (config.ARTIFACTS / "metrics_overrides.json").write_text(json.dumps(data, indent=2))
+    (config.ARTIFACTS / "metrics_overrides.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
     return dict(saved=True, keys=list(data))
 
 @app.get("/api/overview")
@@ -102,7 +102,7 @@ def api_overview():
 @app.get("/api/samples")
 @api
 def api_samples():
-    return json.loads((config.DATA / "samples.json").read_text())
+    return json.loads((config.DATA / "samples.json").read_text(encoding="utf-8"))
 
 # ---------------------------------------------------------------- live assessment
 def _info_from_form(f):

@@ -92,12 +92,32 @@ The replay results come from `training/evaluate_pipeline.py`: synthetic test cla
 
 ## Install and run
 
+Needs **Python 3.12 or 3.13** (64-bit).
+
+macOS / Linux:
+
 ```bash
 cd motor_claim_ai
-python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python app.py                                          # open http://localhost:5000
 ```
+
+Windows (Command Prompt, from the `motor_claim_ai` folder):
+
+```bat
+py -3.12 -m venv .venv
+.venv\Scripts\activate
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+python app.py
+```
+
+`py --list` shows the Python versions installed; if 3.12 or 3.13 is missing, install it from
+python.org (tick "Add python.exe to PATH"). After the first setup, only
+`.venv\Scripts\activate` and `python app.py` are needed. In PowerShell, activate with
+`.venv\Scripts\Activate.ps1` (if scripts are blocked, run
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once).
 
 On first start the app downloads the frozen ImageNet backbone weights from Keras (one time,
 about 20–100 MB) and attaches the trained severity head from `artifacts/cnn_head_*.npz`.

@@ -9,7 +9,7 @@ _models = {}
 
 def _read(name):
     p = config.ARTIFACTS / name
-    return json.loads(p.read_text()) if p.exists() else {}
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
 
 def metrics():
     return dict(baseline=_read("metrics_baseline.json"), cnn=_read("metrics_cnn.json"),

@@ -149,21 +149,21 @@ def log(r, override=None):
                  route=r["decision"]["route"], explanation="Grad-CAM + TreeSHAP",
                  escalations=[e["code"] for e in r["decision"]["escalations"]],
                  human_override=override, status=r["decision"]["decision_status"])
-    with open(AUDIT, "a") as f:
+    with open(AUDIT, "a", encoding="utf-8") as f:
         f.write(json.dumps(entry) + "\n")
 
 def audit_entries(limit=200):
     if not AUDIT.exists():
         return []
-    rows = [json.loads(l) for l in AUDIT.read_text().splitlines() if l.strip()]
+    rows = [json.loads(l) for l in AUDIT.read_text(encoding="utf-8").splitlines() if l.strip()]
     return rows[-limit:][::-1]
 
 def override(claim_ref, new_route, reviewer, reason):
-    rows = [json.loads(l) for l in AUDIT.read_text().splitlines() if l.strip()] if AUDIT.exists() else []
+    rows = [json.loads(l) for l in AUDIT.read_text(encoding="utf-8").splitlines() if l.strip()] if AUDIT.exists() else []
     for r in rows:
         if r["claim_ref"] == claim_ref:
             r["human_override"] = dict(route=new_route, reviewer=reviewer, reason=reason,
                                        ts=dt.datetime.now().isoformat(timespec="seconds"))
             r["status"] = f"Human decision: {config.TRACK_NAMES.get(new_route, new_route)}"
-    AUDIT.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    AUDIT.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
     return any(r["claim_ref"] == claim_ref for r in rows)
