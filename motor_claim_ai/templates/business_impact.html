@@ -1,0 +1,99 @@
+<p class="lead-x">Translate model performance into management outcomes. Two kinds of evidence are kept apart: the <b>offline replay</b> (real models on simulated claims, with statistics) and the <b>financial simulator</b> (your assumptions). Processing-cost savings and leakage effects are modelled separately — faster is not automatically less leakage.</p>
+
+<div class="panel mb">
+  <h2>Offline replay — paper §6.5 comparison <span class="tag tag-synthetic">real models · synthetic claims</span> <span class="tag tag-assumption">cost table &amp; cycle days</span></h2>
+  <p class="sub" id="biReplaySub"></p>
+  <div class="table-wrap"><table class="tbl" id="biReplay"></table></div>
+  <div class="grid g3 mt-3" id="biStats"></div>
+</div>
+
+<div class="grid g-1-2 mb">
+  <div class="panel">
+    <h2>Simulator inputs <span class="tag tag-assumption">Assumptions</span></h2>
+    <div id="biInputs"></div>
+    <div class="d-flex gap-2 flex-wrap mt-2"><button class="btn btn-sm btn-outline-secondary" id="biReplayBtn"><i class="bi bi-magic"></i> Use replay rates</button><button class="btn btn-sm btn-outline-secondary" id="biReset">Reset</button></div>
+  </div>
+  <div>
+    <div class="grid g4 mb" id="biKpis"></div>
+    <div class="note mb" id="biInsight" style="font-size:13px"></div>
+    <div class="grid g2">
+      <div class="panel"><h2>Monthly cost: before vs after</h2><div class="chart-box"><canvas id="biBA"></canvas></div></div>
+      <div class="panel"><h2>Savings waterfall (monthly processing)</h2><div class="chart-box"><canvas id="biWf"></canvas></div></div>
+      <div class="panel"><h2>Scenario analysis</h2><div class="chart-box"><canvas id="biSc"></canvas></div></div>
+      <div class="panel"><h2>Sensitivity: annual net benefit (±25%)</h2><div class="chart-box tall"><canvas id="biTor"></canvas></div></div>
+    </div>
+  </div>
+</div>
+<p class="note amber">All simulator outputs are projections from the inputs on the left. They are not validated business results; validation needs the shadow-mode trial and controlled pilot described in the paper (§6.6).</p>
+
+<script>
+SECTIONS.impact = async function (root) {
+  const m = await App.metrics(); const pipe = m.pipeline || {}; const sc = pipe.scenarios || {};
+  const lbl = { current_practice: 'Current practice (all surveyed)', baseline: 'Baseline: colour/edge LR + routing', cnn: 'CNN + routing', cnn_deferral: 'CNN + routing + deferral', oracle_severity: 'Oracle severity (upper bound)' };
+  App.$('#biReplaySub', root).innerHTML = `${(pipe.n_claims || 0).toLocaleString('en-IN')} held-out synthetic claims, each given 2–4 real test photos of matching severity. Image model: <b>${pipe.image_model}</b>; routing: <b>${pipe.routing_model}</b>. Leakage uses the cost table C(t,k); cycle time uses assumed days per track + ${7} days per misroute.`;
+  App.$('#biReplay', root).innerHTML = `<thead><tr><th>Scenario</th><th class="num">Routing accuracy</th><th class="num">Total-loss recall</th><th class="num">Dangerous errors*</th><th class="num">Auto-decided</th><th class="num">Fast-track share</th><th class="num">Leakage / claim</th><th class="num">Leakage rate</th><th class="num">Cycle time</th></tr></thead><tbody>` +
+    Object.entries(lbl).filter(([k]) => sc[k]).map(([k, l]) => { const s = sc[k]; return `<tr class="${k === 'cnn_deferral' ? 'sel' : ''}"><td>${l}</td><td class="num">${App.pct(s.routing_accuracy, 1)}</td><td class="num">${App.pct(s.total_loss_recall, 1)}</td><td class="num">${App.pct(s.dangerous_error_rate, 1)}</td><td class="num">${App.pct(s.automated_share)}</td><td class="num">${App.pct(s.fast_track_share)}</td><td class="num">${App.inr(s.leakage_per_claim)}</td><td class="num">${App.pct(s.leakage_rate, 2)}</td><td class="num">${App.num(s.cycle_days_mean, 1)} d</td></tr>`; }).join('') +
+    `</tbody>`;
+  const st = pipe.stats || {};
+  const ci = x => x ? `${App.inr(x.mean)} <span class="small muted">[95% CI ${App.inr(x.ci95[0])} to ${App.inr(x.ci95[1])}]</span>` : '–';
+  App.$('#biStats', root).innerHTML = `
+    <div><b>Leakage/claim: CNN − baseline</b><div>${ci(st.leakage_cnn_minus_baseline)}</div><div class="small muted">bootstrap, 1,000 resamples</div></div>
+    <div><b>Leakage/claim: CNN − current practice</b><div>${ci(st.leakage_cnn_minus_current)}</div><div class="small muted">negative = AI leaks less</div></div>
+    <div><b>McNemar, routing correctness CNN vs baseline</b><div>χ² = ${App.num(st.mcnemar_cnn_vs_baseline?.statistic)}, p = ${st.mcnemar_cnn_vs_baseline ? st.mcnemar_cnn_vs_baseline.p_value.toExponential(2) : '–'}</div><div class="small muted">${st.mcnemar_cnn_vs_baseline?.b} claims only CNN right · ${st.mcnemar_cnn_vs_baseline?.c} only baseline right</div></div>`;
+  App.$('#biStats', root).insertAdjacentHTML('afterend', '<p class="note">*Dangerous error = a claim sent to fast-track whose correct track was assessor or total-loss. Current practice has none because nothing is fast-tracked — at the cost of a survey on every claim. Deferral sends the uncertain claims to a person; in this replay it did not measurably change leakage or the dangerous-error rate, so its benefit (human eyes on the doubtful cases) still has to be shown in a shadow-mode trial.</p>');
+
+  const F = [['monthly_claims', 'Monthly claim volume', 1000, 100000, 1000, 'n'], ['manual_cost', 'Manual processing cost / claim', 500, 10000, 100, 'inr'], ['ai_cost', 'AI processing cost / claim', 0, 2000, 10, 'inr'],
+    ['automation_share', 'Claims eligible for automation', 0, 1, .01, 'pct'], ['review_rate', 'Escalated to human review (of automated)', 0, 1, .01, 'pct'], ['human_review_cost', 'Human review cost / claim', 0, 5000, 50, 'inr'],
+    ['error_rate', 'Routing error rate (automated, unreviewed)', 0, .4, .005, 'pct'], ['misroute_cost', 'Cost of an incorrect routing', 0, 60000, 500, 'inr'],
+    ['manual_leakage_per_claim', 'Current leakage / claim', 0, 20000, 100, 'inr'], ['ai_leakage_change', 'Leakage change on automated claims', -.5, .5, .01, 'pctS'],
+    ['implementation_cost', 'Implementation investment', 0, 200000000, 500000, 'inr'], ['annual_run_cost', 'Annual platform run cost', 0, 50000000, 100000, 'inr'],
+    ['manual_cycle_days', 'Manual cycle time (days)', 1, 40, .5, 'd'], ['ai_cycle_days', 'Fast-track cycle time (days)', 0, 10, .5, 'd']];
+  const D = { monthly_claims: 10000, manual_cost: 3100, ai_cost: 180, automation_share: .45, human_review_cost: 900, review_rate: .25, error_rate: .08, misroute_cost: 18000, manual_leakage_per_claim: 2400, ai_leakage_change: -.15, implementation_cost: 25000000, annual_run_cost: 6000000, manual_cycle_days: 12, ai_cycle_days: 2 };
+  const V = Object.assign({}, D);
+  const fmt = (t, v) => t === 'inr' ? App.inr(v, true) : t === 'pct' ? App.pct(v) : t === 'pctS' ? (v >= 0 ? '+' : '') + App.pct(v) : t === 'd' ? v + ' d' : Number(v).toLocaleString('en-IN');
+  const inputs = App.$('#biInputs', root);
+  const renderInputs = () => { inputs.innerHTML = F.map(([k, l, mn, mx, s, t]) => `<div class="slider-row"><label>${l}</label><output id="bio_${k}">${fmt(t, V[k])}</output><input type="range" class="form-range" data-k="${k}" data-t="${t}" min="${mn}" max="${mx}" step="${s}" value="${V[k]}"></div>`).join('');
+    App.$$('input', inputs).forEach(i => i.addEventListener('input', () => { V[i.dataset.k] = +i.value; App.$('#bio_' + i.dataset.k, root).textContent = fmt(i.dataset.t, +i.value); run(); })); };
+  renderInputs();
+  App.$('#biReset', root).onclick = () => { Object.assign(V, D); renderInputs(); run(); };
+  App.$('#biReplayBtn', root).onclick = () => { const s = sc.cnn_deferral, c = sc.cnn; if (!s) return;
+    V.automation_share = +s.fast_track_share.toFixed(3); V.review_rate = 0.10; V.error_rate = +(1 - (s.fast_track_precision ?? 1)).toFixed(3);
+    V.misroute_cost = pipe.cost_table ? pipe.cost_table.fast_track.assessor : V.misroute_cost; V.ai_leakage_change = 0;
+    renderInputs(); run(); App.toast('From the replay: automation = fast-track share, error rate = 1 − fast-track precision, misroute cost = C(fast-track, assessor). Review rate 10% spot checks; leakage effect set to 0 (shown separately in the replay table).'); };
+  const run = App.debounce(async () => {
+    const r = await App.post('/api/roi', V); const R = r.result, mo = R.monthly;
+    const k = (l, v, f, cls = '') => `<div class="kpi"><div class="k-label">${l}</div><div class="k-val ${cls}" style="font-size:22px">${v}</div><div class="k-foot">${f}</div></div>`;
+    App.$('#biKpis', root).innerHTML = [
+      k('Monthly net benefit', App.inr(mo.net, true), 'after error cost & run cost', mo.net >= 0 ? 'up' : 'down'),
+      k('Annual net benefit', App.inr(R.annual_net, true), `processing ${App.inr(mo.processing_saving * 12, true)} · leakage ${App.inr(mo.leakage_saving * 12, true)}`, R.annual_net >= 0 ? 'up' : 'down'),
+      k('3-year ROI', R.roi_3yr === null ? '–' : App.pct(R.roi_3yr), `on ${App.inr(V.implementation_cost, true)} investment`, R.roi_3yr > 0 ? 'up' : 'down'),
+      k('Payback period', R.payback_months ? R.payback_months.toFixed(1) + ' mo' : 'never', 'implementation ÷ monthly net', R.payback_months && R.payback_months < 24 ? 'up' : 'warn'),
+      k('Straight-through rate', App.pct(R.stp_rate), 'automated and not reviewed'),
+      k('Manual review share', App.pct(R.manual_review_share), 'claims touched by a person', 'warn'),
+      k('Assessor workload', `−${App.pct(R.workload_reduction)}`, `${Math.round(R.assessor_visits_after).toLocaleString('en-IN')} visits/month vs ${Math.round(R.assessor_visits_before).toLocaleString('en-IN')}`, 'up'),
+      k('Cost per claim', App.inr(R.cost_per_claim_after), `vs ${App.inr(R.cost_per_claim_before)} · cycle ${R.cycle_after.toFixed(1)} d vs ${R.cycle_before.toFixed(1)} d`)].join('');
+    const perAuto = V.manual_cost - V.ai_cost, errPer = (1 - V.review_rate) * V.error_rate * V.misroute_cost, revPer = V.review_rate * V.human_review_cost;
+    const be = V.misroute_cost > 0 ? (perAuto - revPer) / ((1 - V.review_rate) * V.misroute_cost) : null;
+    const ins = App.$('#biInsight', root);
+    ins.className = 'note mb ' + (perAuto - revPer - errPer > 0 ? 'green' : 'red');
+    ins.innerHTML = `<b>Unit economics of one automated claim:</b> saves ${App.inr(perAuto)} processing, costs ${App.inr(revPer)} spot-review and ${App.inr(errPer)} expected misrouting → <b>${App.inr(perAuto - revPer - errPer)}</b> per claim. ` +
+      (be !== null ? `Automation pays only while the error rate on automated claims stays below <b>${App.pct(be, 1)}</b>${V.error_rate > be ? ' — it is above that now: raise the confidence threshold or improve the image model before scaling the fast track.' : '.'}` : '');
+    App.chart('biBA', c => ({ type: 'bar', data: { labels: ['Processing', 'Routing errors', 'Leakage', 'Platform run cost'], datasets: [
+      { label: 'Before AI', data: [mo.processing_before, 0, mo.leakage_before, 0], backgroundColor: c.dim, borderRadius: 4 },
+      { label: 'With AI', data: [mo.processing_after, mo.error_cost, mo.leakage_after, mo.run_cost], backgroundColor: c.blue, borderRadius: 4 }] },
+      options: { scales: { y: { ticks: { callback: v => App.inr(v, true) } }, x: { grid: { display: false } } }, plugins: { tooltip: { callbacks: { title: x => [].concat(x[0].label).join(' '), label: x => `${x.dataset.label}: ${App.inr(x.raw)}` } } } } }));
+    let acc = 0; const wf = R.waterfall.map((s, i) => { if (i === 0 || i === R.waterfall.length - 1) { acc = s.value; return { l: s.label, r: [0, s.value], v: s.value, t: 1 }; } const st = acc; acc += s.value; return { l: s.label, r: [st, acc], v: s.value }; });
+    App.chart('biWf', c => ({ type: 'bar', data: { labels: wf.map(x => x.l), datasets: [{ data: wf.map(x => x.r), backgroundColor: wf.map(x => x.t ? c.dim : x.v < 0 ? c.green : c.red), borderRadius: 4 }] },
+      options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: x => App.inr(wf[x.dataIndex].v) } } }, scales: { y: { ticks: { callback: v => App.inr(v, true) } }, x: { ticks: { font: { size: 10 } }, grid: { display: false } } } } }));
+    const S = r.scenarios;
+    App.chart('biSc', c => ({ type: 'bar', data: { labels: Object.keys(S), datasets: [{ label: 'Annual net benefit', data: Object.values(S).map(x => x.annual_net), backgroundColor: Object.values(S).map(x => x.annual_net >= 0 ? c.green : c.red), borderRadius: 5 },
+      { label: 'Payback (months)', data: Object.values(S).map(x => x.payback_months), type: 'line', yAxisID: 'y2', borderColor: c.amber, backgroundColor: c.amber }] },
+      options: { scales: { y: { ticks: { callback: v => App.inr(v, true) } }, y2: { position: 'right', grid: { display: false }, title: { display: true, text: 'months' } }, x: { grid: { display: false } } } } }));
+    const wrap = t => { if (t.length < 24) return t; const w = t.split(' '), h = Math.ceil(w.length / 2); return [w.slice(0, h).join(' '), w.slice(h).join(' ')]; };
+    const sens = r.sensitivity.items; const nm = Object.fromEntries(F.map(f => [f[0], f[1]]));
+    App.chart('biTor', c => ({ type: 'bar', data: { labels: sens.map(s => wrap(nm[s.key])), datasets: [{ label: '−25%', data: sens.map(s => s.low), backgroundColor: App.alpha(c.red, .75), borderRadius: 3 }, { label: '+25%', data: sens.map(s => s.high), backgroundColor: App.alpha(c.green, .75), borderRadius: 3 }] },
+      options: { indexAxis: 'y', scales: { x: { stacked: true, ticks: { callback: v => App.inr(v, true) } }, y: { stacked: true, ticks: { autoSkip: false, font: { size: 10 } } } }, plugins: { tooltip: { callbacks: { title: x => [].concat(x[0].label).join(' '), label: x => `${x.dataset.label}: ${App.inr(x.raw)}` } } } } }));
+  }, 120);
+  run();
+};
+</script>

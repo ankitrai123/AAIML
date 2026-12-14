@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Ninety-Second Claim · Motor Damage Triage</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7' fill='%233b82f6'/><text x='8' y='11.5' font-size='9' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>90</text></svg>">
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+<script>try{const t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">90<small>s</small></div>
+      <div class="brand-text"><b>Ninety-Second Claim</b><span>Motor damage triage</span></div>
+    </div>
+    <nav class="nav-list">
+      {% set ns = namespace(act='') %}
+      {% for s, name, icon, act, tpl in PAGES %}
+        {% if act != ns.act %}<div class="nav-act">{{ act }}</div>{% set ns.act = act %}{% endif %}
+        <a class="nav-item" href="/{{ '' if s == 'overview' else s }}" data-section="{{ s }}" title="{{ name }}">
+          <i class="bi bi-{{ icon }}"></i><span class="nav-num">{{ loop.index }}</span><span class="nav-label">{{ name }}</span>
+        </a>
+      {% endfor %}
+    </nav>
+    <div class="sidebar-foot">
+      <div class="legend-title">Data labels</div>
+      <span class="tag tag-measured">Measured</span>
+      <span class="tag tag-synthetic">Synthetic data</span>
+      <span class="tag tag-assumption">Assumption</span>
+      <span class="tag tag-rule">Rule-based</span>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <button class="icon-btn" id="btnSidebar" title="Toggle sidebar (S)"><i class="bi bi-layout-sidebar"></i></button>
+      <div class="crumb"><span class="crumb-act" id="crumbAct"></span><h1 id="crumbTitle"></h1></div>
+      <div class="top-actions">
+        <span class="model-chip" id="modelChip" title="Deployed models"><i class="bi bi-cpu"></i> <span>loading…</span></span>
+        <button class="icon-btn" id="btnPrev" title="Previous section (←)"><i class="bi bi-chevron-left"></i></button>
+        <span class="sec-count" id="secCount"></span>
+        <button class="icon-btn" id="btnNext" title="Next section (→)"><i class="bi bi-chevron-right"></i></button>
+        <button class="icon-btn" id="btnTheme" title="Toggle dark / light (T)"><i class="bi bi-moon-stars"></i></button>
+        <button class="btn btn-primary btn-sm present-btn" id="btnPresent" title="Presentation mode (P)"><i class="bi bi-easel"></i> <span>Present</span></button>
+      </div>
+    </header>
+    <div class="content" id="content">
+      {% for s, name, icon, act, tpl in PAGES %}
+      <section class="section" id="sec-{{ s }}" data-title="{{ name }}" data-act="{{ act }}" hidden>
+        {% include tpl %}
+      </section>
+      {% endfor %}
+    </div>
+    <div class="present-bar" id="presentBar">
+      <button id="pbPrev"><i class="bi bi-arrow-left"></i></button>
+      <span id="pbLabel"></span>
+      <button id="pbNext"><i class="bi bi-arrow-right"></i></button>
+      <button id="pbExit" title="Exit (Esc)"><i class="bi bi-x-lg"></i></button>
+    </div>
+  </main>
+</div>
+<div class="toast-wrap" id="toasts"></div>
+<div class="kbd-help" id="kbdHelp" hidden>
+  <div class="card-x">
+    <h3>Keyboard shortcuts</h3>
+    <table><tr><td><kbd>→</kbd> / <kbd>PgDn</kbd></td><td>Next section</td></tr>
+      <tr><td><kbd>←</kbd> / <kbd>PgUp</kbd></td><td>Previous section</td></tr>
+      <tr><td><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd></td><td>Jump to section</td></tr>
+      <tr><td><kbd>P</kbd></td><td>Presentation mode on / off</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Exit presentation mode</td></tr>
+      <tr><td><kbd>T</kbd></td><td>Dark / light theme</td></tr>
+      <tr><td><kbd>S</kbd></td><td>Collapse sidebar</td></tr>
+      <tr><td><kbd>?</kbd></td><td>This help</td></tr></table>
+    <button class="btn btn-sm btn-outline-secondary mt-2" onclick="App.help(false)">Close</button>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='vendor/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script>
+<script>window.INITIAL_SECTION = {{ (slug or 'overview')|tojson }};
+window.TRACK_NAMES = {{ config.TRACK_NAMES|tojson }};</script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

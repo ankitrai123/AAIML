@@ -1,0 +1,120 @@
+<p class="lead-x">Can a deep-learning model read claimant phone photos and send each motor claim to the right track — <b>fast-track settlement</b>, <b>assessor visit</b> or <b>total-loss review</b> — within 90 seconds of the last upload, and is that worth it to an insurer?</p>
+
+<div class="grid g4 mb" id="ovKpis"><div class="loading-box"><span class="spinner-x"></span>Loading results…</div></div>
+
+<div class="grid g-2-1 mb">
+  <div class="panel">
+    <h2>Traditional vs AI-enabled process <span class="tag tag-synthetic">Synthetic replay</span> <span class="tag tag-assumption">Cost &amp; time assumptions</span></h2>
+    <p class="sub">Offline replay of <span id="ovN">–</span> simulated claims. Current practice = every claim gets a survey. AI = CNN + routing model + deferral to a person when unsure.</p>
+    <div class="chart-box"><canvas id="ovCompare"></canvas></div>
+  </div>
+  <div class="panel">
+    <h2>Where claims go <span class="tag tag-synthetic">Synthetic replay</span></h2>
+    <p class="sub">AI-recommended track vs the correct track (set from what happened to the claim, paper §6.1).</p>
+    <div class="chart-box"><canvas id="ovRoutes"></canvas></div>
+  </div>
+</div>
+
+<div class="grid g3 mb">
+  <div class="panel">
+    <h2>Damage severity in test photos <span class="tag tag-measured">Measured</span></h2>
+    <p class="sub">Held-out test photos (de-duplicated, no leakage) — true label vs CNN prediction.</p>
+    <div class="chart-box short"><canvas id="ovSeverity"></canvas></div>
+  </div>
+  <div class="panel">
+    <h2>Claims by damage category <span class="tag tag-synthetic">Synthetic</span></h2>
+    <p class="sub">Simulated claims table used for routing models.</p>
+    <div class="chart-box short"><canvas id="ovCats"></canvas></div>
+  </div>
+  <div class="panel">
+    <h2>What is real here? </h2>
+    <p class="sub">Every number on every screen carries one of these labels.</p>
+    <dl class="kv">
+      <dt><span class="tag tag-measured">Measured</span></dt><dd>Trained models evaluated on held-out real photos (Roboflow car-damage severity set, CC BY 4.0).</dd>
+      <dt><span class="tag tag-synthetic">Synthetic</span></dt><dd>Real trained models run on <i>simulated</i> claims. No public data links photos to claim outcomes (paper gap 1).</dd>
+      <dt><span class="tag tag-assumption">Assumption</span></dt><dd>Presenter-editable business inputs (costs, volumes, days).</dd>
+      <dt><span class="tag tag-rule">Rule-based</span></dt><dd>Transparent rules, not learned (e.g. hidden-damage signal).</dd>
+    </dl>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>How the AI works — 5 steps, 3 tracks</h2>
+  <p class="sub">Target: a track within 90 seconds of the last photo. Measured end-to-end time on this laptop-class CPU: <b id="ovLat">–</b> (95th percentile).</p>
+  <div class="flow">
+    <div class="flow-step"><b>1 · Guided upload</b><span class="d">Corners, close-ups, VIN, odometer</span></div><i class="bi bi-arrow-right flow-arrow"></i>
+    <div class="flow-step"><b>2 · Quality &amp; authenticity</b><span class="d">Blur, glare, re-used photo check</span></div><i class="bi bi-arrow-right flow-arrow"></i>
+    <div class="flow-step hl"><b>3 · Damage model</b><span class="d">CNN reads severity per photo</span></div><i class="bi bi-arrow-right flow-arrow"></i>
+    <div class="flow-step"><b>4 · One score per claim</b><span class="d">Combine photos + vehicle facts</span></div><i class="bi bi-arrow-right flow-arrow"></i>
+    <div class="flow-step hl"><b>5 · Lowest expected cost</b><span class="d">Unsure claims go to a person</span></div><i class="bi bi-arrow-right flow-arrow"></i>
+    <div class="flow-step"><span class="pill tr-fast_track">Fast-track</span><br><span class="pill tr-assessor mt-1">Assessor</span><br><span class="pill tr-total_loss mt-1">Total-loss</span></div>
+  </div>
+</div>
+
+<script>
+window.SECTIONS = window.SECTIONS || {};
+SECTIONS.overview = async function (root) {
+  const d = await App.get('/api/overview');
+  const r = d.replay, cur = r.current || {}, ai = r.ai || {}, m = d.measured, roi = d.roi;
+  App.$('#ovN', root).textContent = (r.n || 0).toLocaleString('en-IN');
+  App.$('#ovLat', root).textContent = r.latency ? `${r.latency.p95.toFixed(1)} s (median ${r.latency.p50.toFixed(1)} s)` : '–';
+  const leakRed = cur.leakage_per_claim ? 1 - ai.leakage_per_claim / cur.leakage_per_claim : null;
+  const k = (label, val, foot, tag, icon, cls = '') => `<div class="kpi"><div class="k-label"><span>${label}</span>${tag}</div>
+     <div class="k-val ${cls}">${val}</div><div class="k-foot">${foot}</div><i class="bi bi-${icon} k-icon"></i></div>`;
+  const T = { m: '<span class="tag tag-measured">Measured</span>', s: '<span class="tag tag-synthetic">Synthetic</span>', a: '<span class="tag tag-assumption">Assumption</span>' };
+  App.$('#ovKpis', root).innerHTML = [
+    k('Claims analysed (replay)', (r.n || 0).toLocaleString('en-IN'), `+ ${m.photos_test} real held-out photos`, T.s, 'files'),
+    k('Avg cycle time', `${App.num(ai.cycle_days_mean, 1)} d`, `vs ${App.num(cur.cycle_days_mean, 1)} d when every claim is surveyed`, T.s, 'clock-history', 'up'),
+    k('AI-decided claims', App.pct(ai.automated_share), 'Routed without a person (confidence ≥ threshold)', T.s, 'robot'),
+    k('Straight-through (fast-track)', App.pct(ai.fast_track_share), 'Share settled from photos', T.s, 'lightning-charge'),
+    k('Needs a person', App.pct(1 - ai.automated_share), 'Low confidence, hidden-damage, fraud or quality flags', T.s, 'person-check', 'warn'),
+    k('Annual operational saving', App.inr(roi.annual_net, true), `Payback ${roi.payback_months ? roi.payback_months.toFixed(1) + ' months' : 'n/a'} · edit in Business Impact`, T.a, 'piggy-bank', 'up'),
+    k('Image model accuracy', App.pct(m.image_accuracy), `Macro-F1 ${App.num(m.image_f1)} · QWK ${App.num(m.image_qwk)} · baseline F1 ${App.num(m.baseline_f1)}`, T.m, 'bullseye'),
+    k('Routing-leakage reduction', App.pct(leakRed), `${App.inr(cur.leakage_per_claim)} → ${App.inr(ai.leakage_per_claim)} per claim`, T.s, 'droplet-half', leakRed > 0 ? 'up' : 'down'),
+  ].join('');
+
+  App.chart('ovCompare', c => ({
+    type: 'bar',
+    data: {
+      labels: ['Cycle time (days)', 'Routing leakage (₹ ’00/claim)', 'Handling cost (₹ ’00/claim)', 'Claims needing a person (%)'],
+      datasets: [
+        { label: 'Traditional (all surveyed)', data: [cur.cycle_days_mean, cur.leakage_per_claim / 100, cur.handling_per_claim / 100, 100], backgroundColor: c.dim, borderRadius: 5 },
+        { label: 'AI-enabled (CNN + deferral)', data: [ai.cycle_days_mean, ai.leakage_per_claim / 100, ai.handling_per_claim / 100, (1 - ai.automated_share) * 100], backgroundColor: c.blue, borderRadius: 5 },
+      ]
+    },
+    options: { plugins: { legend: { position: 'top', align: 'end' } }, scales: { x: { grid: { display: false } } } }
+  }));
+  const cm = ai.confusion || [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  const tracks = ['fast_track', 'assessor', 'total_loss'];
+  App.chart('ovRoutes', c => ({
+    type: 'bar',
+    data: {
+      labels: tracks.map(App.trackName),
+      datasets: [
+        { label: 'Correct track', data: cm.map(row => row.reduce((a, b) => a + b, 0)), backgroundColor: App.alpha(c.muted, .35), borderRadius: 5 },
+        { label: 'AI recommendation', data: [0, 1, 2].map(j => cm.reduce((a, row) => a + row[j], 0)), backgroundColor: tracks.map(App.trackColor), borderRadius: 5 },
+      ]
+    },
+    options: { plugins: { legend: { position: 'top', align: 'end' } }, scales: { x: { grid: { display: false } } } }
+  }));
+  const metrics = await App.metrics();
+  const cnn = metrics.cnn[metrics.deployed_cnn];
+  const sev = ['minor', 'moderate', 'severe'];
+  const truth = sev.map(s => m.severity_test ? m.severity_test[s] : 0);
+  const pred = cnn ? [0, 1, 2].map(j => cnn.test.confusion_matrix.reduce((a, row) => a + row[j], 0)) : [0, 0, 0];
+  App.chart('ovSeverity', c => ({
+    type: 'bar',
+    data: { labels: sev.map(s => s[0].toUpperCase() + s.slice(1)), datasets: [
+      { label: 'True', data: truth, backgroundColor: App.alpha(c.muted, .35), borderRadius: 5 },
+      { label: 'CNN predicted', data: pred, backgroundColor: sev.map(App.sevColor), borderRadius: 5 }] },
+    options: { plugins: { legend: { position: 'top', align: 'end' } }, scales: { x: { grid: { display: false } } } }
+  }));
+  const cats = d.synthetic.category_mix;
+  App.chart('ovCats', c => ({
+    type: 'doughnut',
+    data: { labels: Object.keys(cats).map(x => x.replace('_', ' / ')), datasets: [{ data: Object.values(cats),
+      backgroundColor: [c.blue, c.teal, c.violet, c.amber, c.red], borderColor: c.panel, borderWidth: 2 }] },
+    options: { cutout: '62%', plugins: { legend: { position: 'right' } } }
+  }));
+};
+</script>

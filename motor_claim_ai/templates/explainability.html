@@ -1,0 +1,406 @@
+<p class="lead-x">An insurer must understand not only <i>what</i> the AI predicts but <i>why</i>. Two separate models are explained here: the <b>image severity model</b> (CNN, or the colour/edge baseline) and the <b>claim-routing model</b> (XGBoost / Random Forest / Logistic Regression on structured claim facts). An explanation always describes one model — never the whole pipeline.</p>
+
+<div class="seg mb-3" id="xTabs">
+  <button class="on" data-v="compare">Specific vs agnostic</button><button data-v="lab">Explainability Lab</button><button data-v="global">SHAP · global</button>
+  <button data-v="local">SHAP · local</button><button data-v="depend">Dependence · PDP · ICE</button><button data-v="conf">Confidence &amp; uncertainty</button>
+  <button data-v="whatif">What-if / counterfactual</button><button data-v="stake">Stakeholder views</button>
+</div>
+
+<!-- ============ COMPARE -->
+<div class="xpane" data-p="compare">
+  <div class="grid g2 mb">
+    <div class="panel"><h2><i class="bi bi-cpu"></i> Model-specific methods</h2><p class="sub">Use the internals of a particular model family.</p>
+      <dl class="kv">
+        <dt>Grad-CAM</dt><dd>Gradients of the class score w.r.t. the last convolutional feature map → heatmap of regions that raised that score. Needs a CNN. <span class="tag tag-measured">implemented</span></dd>
+        <dt>TreeSHAP</dt><dd>Exact Shapley values for tree ensembles in polynomial time. XGBoost &amp; Random Forest routing models. <span class="tag tag-measured">implemented</span></dd>
+        <dt>DeepSHAP</dt><dd>SHAP for neural networks via DeepLIFT-style back-propagation. <code>shap.DeepExplainer</code> does not support Keras 3, so the SHAP-family <b>GradientExplainer</b> (expected gradients) is used for the CNN. <span class="tag tag-rule">substitute, stated</span></dd>
+        <dt>Integrated Gradients</dt><dd>Integrates gradients along a path from a black image to the photo; attributions sum to the score difference (completeness). Implemented directly in TensorFlow (Captum is PyTorch-only). <span class="tag tag-measured">implemented</span></dd>
+        <dt>LinearExplainer</dt><dd>Closed-form SHAP for linear models (logistic regression). <span class="tag tag-measured">implemented</span></dd>
+      </dl></div>
+    <div class="panel"><h2><i class="bi bi-box"></i> Model-agnostic methods</h2><p class="sub">Only need a <code>predict()</code> function — work with any model.</p>
+      <dl class="kv">
+        <dt>KernelSHAP</dt><dd>Approximates Shapley values by masking feature coalitions and fitting a weighted linear model. Slow (hundreds of model calls). <span class="tag tag-measured">implemented</span></dd>
+        <dt>Partition SHAP (image)</dt><dd>Shapley values over hierarchical image regions with a blur masker. <span class="tag tag-measured">implemented</span></dd>
+        <dt>LIME</dt><dd>Perturbs the input (superpixels / feature values) and fits a local linear surrogate. Fidelity shown as surrogate R². <span class="tag tag-measured">implemented</span></dd>
+        <dt>Permutation importance</dt><dd>Drop in validation macro-F1 when one feature is shuffled. <span class="tag tag-measured">implemented</span></dd>
+        <dt>PDP / ICE</dt><dd>Average (PDP) and per-claim (ICE) change in predicted probability as one feature is varied. <span class="tag tag-measured">implemented</span></dd>
+      </dl></div>
+  </div>
+  <div class="panel">
+    <h2>Comparison</h2>
+    <table class="tbl"><thead><tr><th>Dimension</th><th>Model-specific</th><th>Model-agnostic</th></tr></thead><tbody>
+      <tr><td>Dependency</td><td>Particular model families</td><td>Broad model compatibility</td></tr>
+      <tr><td>Flexibility</td><td>Architecture-dependent</td><td>More flexible</td></tr>
+      <tr><td>Computation</td><td>Often more efficient (TreeSHAP: milliseconds)</td><td>Can be expensive (KernelSHAP / LIME: hundreds of model calls)</td></tr>
+      <tr><td>Integration</td><td>Requires specialised implementation</td><td>Requires only a prediction interface</td></tr>
+      <tr><td>Examples here</td><td>Grad-CAM, TreeSHAP, GradientExplainer, Integrated Gradients, LinearExplainer</td><td>KernelSHAP, Partition SHAP, LIME, permutation importance, PDP / ICE</td></tr>
+      <tr><td>Main purpose</td><td>Explain supported model internals or architecture-specific behaviour</td><td>Explain predictions independently of model internals</td></tr></tbody></table>
+    <p class="note amber"><b>Model-specific is not automatically more accurate or trustworthy.</b> Grad-CAM shows where the network's gradients concentrate; it does not prove the model "looked at the dent". Every explanation rests on assumptions (baseline, masking, surrogate fit) — compare methods and look for agreement.</p>
+  </div>
+</div>
+
+<!-- ============ LAB -->
+<div class="xpane" data-p="lab" hidden>
+  <div class="panel mb">
+    <h2>Explainability Laboratory</h2>
+    <p class="sub">Pick a model, then a technique. Incompatible pairs are disabled — no explanation is forced onto a model it doesn't fit.</p>
+    <div class="d-flex flex-wrap gap-3 align-items-center mb-2">
+      <div><div class="form-label">Model</div><div class="seg" id="labModel"><button class="on" data-v="cnn">CNN (image)</button><button data-v="image_logreg">Logistic Reg. (image baseline)</button><button data-v="xgboost">XGBoost (routing)</button><button data-v="random_forest">Random Forest (routing)</button><button data-v="logreg">Logistic Reg. (routing)</button></div></div>
+    </div>
+    <div class="mb-2"><div class="form-label">Technique</div><div class="seg" id="labMethod">
+      <button data-v="gradcam">Grad-CAM</button><button data-v="integrated_gradients">Integrated Gradients</button><button data-v="shap_gradient">Gradient SHAP (Deep)</button><button data-v="shap_partition">Partition SHAP</button>
+      <button data-v="lime">LIME</button><button data-v="baseline_linear">LinearExplainer</button><button data-v="tree">TreeSHAP</button><button data-v="linear">LinearExplainer (routing)</button><button data-v="kernel">KernelSHAP</button></div></div>
+    <div class="d-flex flex-wrap gap-3 align-items-end">
+      <div id="labImgPick" style="flex:1;min-width:280px"><div class="form-label">Photo <span id="labTokenInfo" class="small"></span></div><div class="samples" id="labSamples" style="grid-template-columns:repeat(12,1fr)"></div></div>
+      <div><div class="form-label">Explain class</div><select class="form-select" id="labClass" style="min-width:150px"></select></div>
+      <button class="btn btn-primary" id="labRun"><i class="bi bi-play-fill"></i> Explain</button>
+    </div>
+    <div class="mt-2 small muted">Quick workflows:
+      <a href="#" data-wf="cnn|gradcam">① CNN + Grad-CAM</a> · <a href="#" data-wf="xgboost|tree">② XGBoost + TreeSHAP</a> · <a href="#" data-wf="logreg|kernel">③ Logistic Regression + KernelSHAP</a> · <a href="#" data-wf="random_forest|lime">④ Random Forest + LIME</a> · <a href="#" data-wf="random_forest|tree">④b Random Forest + TreeSHAP</a></div>
+  </div>
+  <div id="labOut"></div>
+</div>
+
+<!-- ============ GLOBAL -->
+<div class="xpane" data-p="global" hidden>
+  <div class="panel mb">
+    <h2>SHAP — Shapley values from cooperative game theory</h2>
+    <p class="mb-1">Treat the claim's features as <b>players</b> who cooperate to produce the prediction. A feature's Shapley value is its average marginal contribution over all possible coalitions of the other features. The contributions add up exactly: <code>baseline (average prediction) + Σ SHAP values = model output for this claim</code>.</p>
+    <p class="note">Assumptions matter: "absent" features are filled from a background sample (interventional / tree-path-dependent), and correlated features share credit. Values explain the <b>routing model</b> trained on synthetic claims — not real-world causality.</p>
+  </div>
+  <div class="panel">
+    <div class="d-flex flex-wrap gap-3 mb-2">
+      <div><div class="form-label">Routing model</div><div class="seg" id="glModel"><button class="on" data-v="xgboost">XGBoost · TreeExplainer</button><button data-v="random_forest">Random Forest · TreeExplainer</button><button data-v="logreg">Logistic Reg. · LinearExplainer</button></div></div>
+      <div><div class="form-label">Class</div><div class="seg" id="glClass"><button data-v="fast_track">Fast-track</button><button class="on" data-v="assessor">Assessor</button><button data-v="total_loss">Total-loss</button></div></div>
+    </div>
+    <div class="grid g2"><div><h3>Mean |SHAP| — global importance</h3><div class="chart-box tall"><canvas id="glBar"></canvas></div></div>
+      <div><h3>Beeswarm — each dot is one claim <span class="small muted">(colour: blue = low feature value, red = high)</span></h3><div class="chart-box tall"><canvas id="glBee"></canvas></div></div></div>
+    <p class="note" id="glNote"></p>
+  </div>
+</div>
+
+<!-- ============ LOCAL -->
+<div class="xpane" data-p="local" hidden>
+  <div class="grid g-1-2">
+    <div class="panel"><h2>Claim to explain</h2><p class="sub">Defaults to the last claim assessed in the Live Demo, if any.</p><div id="loForm"></div>
+      <div class="form-label mt-2">Model / explainer</div><select class="form-select" id="loModel"><option value="xgboost|tree">XGBoost · TreeExplainer</option><option value="random_forest|tree">Random Forest · TreeExplainer</option><option value="logreg|linear">Logistic Regression · LinearExplainer</option><option value="xgboost|kernel">XGBoost · KernelExplainer (agnostic)</option></select>
+      <div class="form-label mt-2">Class to explain</div><div class="seg" id="loClass"><button data-v="fast_track">Fast-track</button><button class="on" data-v="assessor">Assessor</button><button data-v="total_loss">Total-loss</button></div>
+      <button class="btn btn-primary w-100 mt-3" id="loRun">Explain this claim</button></div>
+    <div class="panel"><h2>Waterfall <span class="tag tag-synthetic">routing model, synthetic training data</span></h2><div id="loHead" class="sub"></div>
+      <div class="chart-box tall"><canvas id="loWater"></canvas></div>
+      <h3>Force view</h3><div id="loForce"></div>
+      <p class="note blue" id="loText"></p></div>
+  </div>
+</div>
+
+<!-- ============ DEPENDENCE -->
+<div class="xpane" data-p="depend" hidden>
+  <div class="panel mb">
+    <div class="d-flex flex-wrap gap-3">
+      <div><div class="form-label">Feature</div><select class="form-select" id="dpFeat"><option value="estimated_repair_cost">Estimated repair cost</option><option value="repair_to_value_ratio">Repair cost / vehicle value</option><option value="hidden_damage_risk">Hidden damage risk</option><option value="vehicle_age">Vehicle age</option><option value="vehicle_market_value">Vehicle market value</option><option value="damage_severity_score">Damage severity score</option><option value="image_quality">Image quality</option></select></div>
+      <div><div class="form-label">Class</div><select class="form-select" id="dpClass"><option value="fast_track">Fast-track</option><option value="assessor" selected>Assessor</option><option value="total_loss">Total-loss</option></select></div>
+    </div>
+  </div>
+  <div class="grid g2 mb">
+    <div class="panel"><h2>SHAP dependence <span class="tag tag-measured">TreeSHAP · XGBoost</span></h2><p class="sub" id="dpSub"></p><div class="chart-box tall"><canvas id="dpScatter"></canvas></div></div>
+    <div class="panel"><h2>Partial dependence (PDP) + ICE <span class="tag tag-measured">model-agnostic</span></h2><p class="sub">Thick line = average effect; thin lines = individual claims (ICE). Diverging ICE lines indicate interactions.</p><div class="chart-box tall"><canvas id="dpPdp"></canvas></div></div>
+  </div>
+  <div class="grid g2">
+    <div class="panel"><h2>Permutation importance — routing <span class="tag tag-measured">validation ΔF1</span></h2><div class="seg mb-2" id="piModel"><button class="on" data-v="xgboost">XGBoost</button><button data-v="random_forest">Random Forest</button><button data-v="logreg">Logistic Reg.</button></div><div class="chart-box tall"><canvas id="piBar"></canvas></div></div>
+    <div class="panel"><h2>Severity vs vehicle age <span class="tag tag-synthetic">synthetic claims</span></h2><p class="sub">How the image-derived severity score relates to vehicle age, coloured by the routing model's predicted track.</p><div class="chart-box tall"><canvas id="dpAge"></canvas></div></div>
+  </div>
+</div>
+
+<!-- ============ CONFIDENCE -->
+<div class="xpane" data-p="conf" hidden>
+  <div class="grid g-1-2 mb">
+    <div class="panel"><h2>Prediction confidence panel</h2><div id="cfPanel"></div>
+      <div class="slider-row mt-3"><label>Confidence threshold</label><output id="cfThrO">60%</output><input type="range" class="form-range" id="cfThr" min="0.34" max="0.98" step="0.02" value="0.60"></div>
+      <div id="cfDecision"></div>
+      <p class="note amber">Confidence is the model's own probability — it is <b>not</b> proof that the prediction is right. Calibration (temperature scaling) makes "80%" mean "right about 80% of the time" on average, not for every claim.</p></div>
+    <div class="panel"><h2>What the threshold does to operations <span class="tag tag-synthetic">replay on synthetic claims</span></h2>
+      <div class="grid g4 mb" id="cfKpis"></div>
+      <div class="chart-box"><canvas id="cfSweep"></canvas></div></div>
+  </div>
+  <div class="grid g2">
+    <div class="panel"><h2>Image model: accuracy vs share decided automatically <span class="tag tag-measured">test photos</span></h2><div class="chart-box"><canvas id="cfCover"></canvas></div></div>
+    <div class="panel"><h2>Routing model calibration <span class="tag tag-synthetic">replay</span></h2><p class="sub" id="cfEce"></p><div class="chart-box"><canvas id="cfRel"></canvas></div></div>
+  </div>
+</div>
+
+<!-- ============ WHAT-IF -->
+<div class="xpane" data-p="whatif" hidden>
+  <div class="panel mb"><div class="d-flex flex-wrap gap-2 align-items-center"><b>Examples:</b>
+    <button class="btn btn-sm btn-outline-secondary" data-ex="tl">₹35k / ₹5L car → ₹2.5L / ₹3L car</button>
+    <button class="btn btn-sm btn-outline-secondary" data-ex="hidden">Same dent, airbag deployed</button>
+    <button class="btn btn-sm btn-outline-secondary" data-ex="old">New car → 14-year-old car</button>
+    <span class="tag tag-measured ms-auto">Model-based: trained routing model + expected-cost rule</span></div>
+    <p class="small muted mb-0 mt-2">Sliders move one fact at a time. In real claims, severity, repair estimate and hidden-damage risk move together; combinations the training claims never contain (e.g. a severe score with low hidden-damage risk) make the model extrapolate, so read those answers with caution.</p></div>
+  <div class="grid g3 mb">
+    <div class="panel"><h2>Original scenario</h2><div id="wiA"></div></div>
+    <div class="panel"><h2>Modified scenario</h2><div id="wiB"></div></div>
+    <div class="panel"><h2>Result</h2><div id="wiOut"></div></div>
+  </div>
+  <div class="panel"><h2>Smallest single change that flips the original decision</h2><p class="sub">Searched one feature at a time on the trained model.</p><div id="wiFlips"></div></div>
+</div>
+
+<!-- ============ STAKEHOLDERS -->
+<div class="xpane" data-p="stake" hidden>
+  <div id="skOut"></div>
+</div>
+
+<script>
+SECTIONS.xai = async function (root) {
+  const panes = App.$$('.xpane', root); const loaded = {};
+  const showPane = v => { panes.forEach(p => p.hidden = p.dataset.p !== v); if (!loaded[v] && init[v]) { loaded[v] = true; init[v](); } };
+  App.seg(App.$('#xTabs', root), showPane);
+  const TR = ['fast_track', 'assessor', 'total_loss'];
+  const defClaim = () => Object.assign({ damage_severity_score: 1.0, damage_category: 'bumper', estimated_repair_cost: 65000, vehicle_age: 6, vehicle_market_value: 450000, hidden_damage_risk: 0.35, airbag_deployed: 0, vehicle_drivable: 1, image_quality: 0.8, num_photos: 4, prior_claims: 0 }, App.shared.claim || {});
+  const FIELDS = [['damage_severity_score', 'Severity score (0–2)', 0, 2, .05], ['estimated_repair_cost', 'Repair cost (₹)', 2000, 1500000, 1000], ['vehicle_market_value', 'Vehicle value (₹)', 60000, 3000000, 10000],
+    ['vehicle_age', 'Vehicle age (y)', 0, 20, .5], ['hidden_damage_risk', 'Hidden damage risk', 0, 1, .01], ['image_quality', 'Image quality', 0, 1, .01]];
+  const isMoney = k => (k.includes('cost') || k.includes('value')) && !k.includes('ratio');
+  const fmtF = (k, v) => isMoney(k) ? App.inr(+v, true) : k === 'hidden_damage_risk' || k === 'image_quality' ? App.pct(+v) : (+v).toFixed(k === 'vehicle_age' ? 1 : 2);
+  function claimForm(el, claim, onChange) {
+    el.innerHTML = FIELDS.map(([k, l, mn, mx, st]) => `<div class="slider-row"><label>${l}</label><output data-o="${k}">${fmtF(k, claim[k])}</output><input type="range" class="form-range" data-k="${k}" min="${mn}" max="${mx}" step="${st}" value="${claim[k]}"></div>`).join('') +
+      `<div class="row g-2"><div class="col-4"><label class="form-label">Airbag</label><select class="form-select form-select-sm" data-k="airbag_deployed"><option value="0">No</option><option value="1" ${claim.airbag_deployed == 1 ? 'selected' : ''}>Yes</option></select></div>
+       <div class="col-4"><label class="form-label">Drivable</label><select class="form-select form-select-sm" data-k="vehicle_drivable"><option value="1">Yes</option><option value="0" ${claim.vehicle_drivable == 0 ? 'selected' : ''}>No</option></select></div>
+       <div class="col-4"><label class="form-label">Category</label><select class="form-select form-select-sm" data-k="damage_category">${['scratch', 'dent', 'lamp_glass', 'bumper', 'panel_crush'].map(c => `<option ${claim.damage_category === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div></div>`;
+    App.$$('[data-k]', el).forEach(i => i.addEventListener('input', () => {
+      claim[i.dataset.k] = i.tagName === 'SELECT' && i.dataset.k !== 'damage_category' ? +i.value : i.dataset.k === 'damage_category' ? i.value : +i.value;
+      const o = App.$(`[data-o=${i.dataset.k}]`, el); if (o) o.textContent = fmtF(i.dataset.k, i.value); onChange && onChange();
+    }));
+  }
+  // ---------- waterfall helper
+  function waterfall(canvasId, r, maxItems = 10) {
+    const items = r.contributions.slice(0, maxItems); const rest = r.contributions.slice(maxItems).reduce((a, b) => a + b.shap, 0);
+    const rows = items.map(x => ({ label: `${x.label} = ${fmtVal(x)}`, v: x.shap }));
+    if (Math.abs(rest) > 1e-9) rows.push({ label: `${r.contributions.length - maxItems} other features`, v: rest });
+    let acc = r.base_value; const bars = [];
+    rows.slice().reverse().forEach(x => { bars.push({ label: x.label, s: acc, e: acc + x.v, v: x.v }); acc += x.v; });
+    bars.reverse();
+    App.chart(canvasId, c => ({ type: 'bar', data: { labels: bars.map(b => b.label), datasets: [{ data: bars.map(b => [b.s, b.e]), backgroundColor: bars.map(b => b.v >= 0 ? App.alpha(c.red, .8) : App.alpha(c.blue, .8)), borderRadius: 3, barPercentage: .8 }] },
+      options: { indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { callbacks: { label: x => `${bars[x.dataIndex].v >= 0 ? '+' : ''}${bars[x.dataIndex].v.toFixed(3)}` } } },
+        scales: { x: { title: { display: true, text: `${r.output_space} for "${App.trackName(r.class_name)}" · baseline ${r.base_value.toFixed(3)} → ${(r.prediction_raw ?? acc).toFixed(3)}` } }, y: { ticks: { autoSkip: false, font: { size: 10.5 } } } } } }));
+  }
+  const fmtVal = x => isMoney(x.feature) ? App.inr(x.value, true) : x.feature.startsWith('category_') || ['airbag_deployed', 'vehicle_drivable'].includes(x.feature) ? (x.value ? 'yes' : 'no') : (+x.value).toFixed(2);
+  function forceBar(el, r) {
+    const pos = r.contributions.filter(x => x.shap > 0), neg = r.contributions.filter(x => x.shap < 0);
+    const tot = r.contributions.reduce((a, b) => a + Math.abs(b.shap), 0) || 1;
+    el.innerHTML = `<div style="display:flex;height:30px;border-radius:8px;overflow:hidden;font-size:10.5px;color:#fff">${pos.slice(0, 6).map(x => `<div title="${App.esc(x.label)} +${x.shap.toFixed(3)}" style="flex:${Math.abs(x.shap) / tot};background:${App.alpha(App.C().red, .55 + .4 * Math.abs(x.shap) / tot)};overflow:hidden;white-space:nowrap;padding:7px 4px">${App.esc(x.label.split(' (')[0])}</div>`).join('')}<div style="width:3px;background:var(--text)"></div>${neg.slice(0, 6).map(x => `<div title="${App.esc(x.label)} ${x.shap.toFixed(3)}" style="flex:${Math.abs(x.shap) / tot};background:${App.alpha(App.C().blue, .55 + .4 * Math.abs(x.shap) / tot)};overflow:hidden;white-space:nowrap;padding:7px 4px">${App.esc(x.label.split(' (')[0])}</div>`).join('')}</div>
+      <div class="d-flex justify-content-between small muted mt-1"><span>◀ pushes towards ${App.trackName(r.class_name)}</span><span>pushes away ▶</span></div>`;
+  }
+  function narrate(r) {
+    const up = r.contributions.filter(x => x.shap > 0).slice(0, 2).map(x => x.label.split(' (')[0].toLowerCase());
+    const dn = r.contributions.filter(x => x.shap < 0).slice(0, 2).map(x => x.label.split(' (')[0].toLowerCase());
+    const p = r.probabilities[r.class_name]; const top = Object.entries(r.probabilities).sort((a, b) => b[1] - a[1])[0][0];
+    return `${up.length ? up.join(' and ') + ' increased' : 'No feature increased'} the ${App.trackName(r.class_name).toLowerCase()} probability, while ${dn.length ? dn.join(' and ') + ' reduced it' : 'nothing reduced it'}. ` +
+      `Combined, the model gives ${App.trackName(r.class_name).toLowerCase()} ${App.pct(p)}; the highest-probability track is ${App.trackName(top).toLowerCase()}.`;
+  }
+
+  const init = {};
+  // ---------- LAB
+  init.lab = async function () {
+    const compat = await App.get('/api/xai/compat');
+    const samples = await App.samples();
+    let model = 'cnn', method = 'gradcam', img = { sample: 'moderate_1.jpg' };
+    App.$('#labSamples', root).innerHTML = samples.map(s => `<div class="sample ${s.file === 'moderate_1.jpg' ? 'on' : ''}" data-f="${s.file}"><img src="/static/images/samples/${s.file}"><span>${s.label[0]}</span></div>`).join('');
+    App.$('#labSamples', root).addEventListener('click', e => { const s = e.target.closest('.sample'); if (!s) return; img = { sample: s.dataset.f }; App.$$('#labSamples .sample', root).forEach(x => x.classList.toggle('on', x === s)); App.$('#labTokenInfo', root).textContent = ''; });
+    App.shared.xaiUseToken = tok => { img = { token: tok }; App.$$('#labSamples .sample', root).forEach(x => x.classList.remove('on')); App.$('#labTokenInfo', root).innerHTML = '<span class="tag tag-measured">using your uploaded photo</span>'; App.$('#xTabs [data-v=lab]', root).click(); };
+    if (App.shared.token) App.shared.xaiUseToken(App.shared.token);
+    const isImg = m => m === 'cnn' || m === 'image_logreg';
+    const sync = () => {
+      App.$$('#labMethod button', root).forEach(b => { b.disabled = !compat[model].includes(b.dataset.v); b.classList.toggle('on', b.dataset.v === method); });
+      if (!compat[model].includes(method)) { method = compat[model][0]; App.$$('#labMethod button', root).forEach(b => b.classList.toggle('on', b.dataset.v === method)); }
+      App.$('#labImgPick', root).style.display = isImg(model) ? '' : 'none';
+      App.$('#labClass', root).innerHTML = (isImg(model) ? ['', 'minor', 'moderate', 'severe'] : ['', ...TR]).map(c => `<option value="${c}">${c ? (isImg(model) ? c : App.trackName(c)) : 'Predicted class'}</option>`).join('');
+    };
+    App.seg(App.$('#labModel', root), v => { model = v; sync(); });
+    App.seg(App.$('#labMethod', root), v => { method = v; });
+    App.$$('[data-wf]', root).forEach(a => a.onclick = e => { e.preventDefault(); const [m, t] = a.dataset.wf.split('|'); model = m; method = t;
+      App.$$('#labModel button', root).forEach(b => b.classList.toggle('on', b.dataset.v === m)); sync(); run(); });
+    sync();
+    const out = App.$('#labOut', root);
+    const run = async () => {
+      const cls = App.$('#labClass', root).value || null;
+      const slow = { shap_partition: 'Partition SHAP: ~300 model calls', lime: 'LIME: 300 perturbed images', shap_gradient: 'Expected gradients', kernel: 'KernelSHAP: sampling coalitions' }[method];
+      App.loading(out, `Computing ${method}${slow ? ' — ' + slow + ', ~5–30 s on CPU' : ''}…`);
+      try {
+        if (isImg(model)) {
+          const r = await App.post('/api/xai/image', Object.assign({ method, class: cls }, img));
+          const probs = `<h3>Prediction</h3>${App.probRows(r.probs, App.sevColor)}`;
+          if (method === 'baseline_linear') {
+            out.innerHTML = `<div class="grid g-1-2"><div class="panel"><div class="img-frame"><img src="${r.original}"><span class="cap">photo</span></div>${probs}</div>
+              <div class="panel"><h2>LinearExplainer on colour/edge features → ${App.sevPill(r.class_name)} <span class="tag tag-measured">model-specific</span></h2><p class="sub">${App.esc(r.model)} · log-odds · base ${r.base_value.toFixed(3)} · ${r.seconds.toFixed(2)} s</p><div class="chart-box tall"><canvas id="labWf"></canvas></div>
+              <p class="note">Features are global photo statistics (colour, edges, texture) — they explain <i>which image statistics</i> drove the baseline, not where the damage is. This is why the baseline is easy to explain yet easy to fool.</p></div></div>`;
+            waterfall('labWf', Object.assign({ probabilities: {}, prediction_raw: null }, r), 12);
+            return;
+          }
+          const desc = { gradcam: ['Grad-CAM', 'model-specific', `Gradient-weighted activation of layer <code>${r.layer}</code>. Shows where the network's evidence for "${r.class_name}" concentrates. It is attention, not proof of reasoning.`],
+            integrated_gradients: ['Integrated Gradients', 'model-specific', `Pixel attribution from a black baseline, 32 steps. Red = pushes towards "${r.class_name}", blue = away. Completeness gap ${App.pct(r.relative_gap, 1)} of the score difference (≈0% means attributions add up; shrinks with more steps).`],
+            shap_gradient: ['Gradient SHAP (expected gradients)', 'model-specific', `SHAP-family attribution for differentiable models; background = black, grey and noise images, ${r.nsamples} samples. Used instead of DeepExplainer (not Keras-3 compatible).`],
+            shap_partition: ['Partition SHAP (image regions)', 'model-agnostic', `Shapley values over hierarchical image regions with a blur masker, ${r.max_evals} evaluations. Red regions raise P(${r.class_name}).`],
+            lime: ['LIME (superpixels)', 'model-agnostic', `${r.segments} SLIC superpixels, ${r.num_samples} perturbed images, local linear surrogate (R² = ${r.surrogate_r2?.toFixed(2)} — low R² means the surrogate fits poorly).`] }[method];
+          out.innerHTML = `<div class="panel"><h2>${desc[0]} → ${App.sevPill(r.class_name)} <span class="tag ${desc[1] === 'model-specific' ? 'tag-rule' : 'tag-measured'}">${desc[1]}</span> <span class="small muted">${r.model} · ${r.seconds.toFixed(1)} s</span></h2>
+            <div class="xai-imgs"><div class="img-frame"><img src="${r.original}"><span class="cap">original</span></div><div class="img-frame"><img src="${r.heatmap}"><span class="cap">${r.kind === 'attention' ? 'activation heatmap' : 'attribution map'}</span></div><div class="img-frame"><img src="${r.overlay}"><span class="cap">overlay</span></div></div>
+            <div class="grid g2 mt-3"><div>${probs}</div><div><p class="note blue">${desc[2]}</p>${r.kind !== 'attention' ? '<p class="note">Gradient-based attention (Grad-CAM) and Shapley/perturbation attribution answer different questions — compare them: agreement builds confidence, disagreement is a warning sign.</p>' : ''}</div></div></div>`;
+        } else {
+          const claim = defClaim();
+          if (method === 'lime') {
+            const r = await App.post('/api/xai/routing/local', { claim, model, method: 'lime', class: cls });
+            out.innerHTML = `<div class="panel"><h2>LIME on ${model.replace('_', ' ')} → ${App.trackPill(r.class_name)} <span class="tag tag-measured">model-agnostic</span></h2>
+              <p class="sub">2,000 perturbed claims · local surrogate R² ${r.surrogate_r2.toFixed(2)} · surrogate prediction ${App.pct(r.local_prediction)} vs model ${App.pct(r.probabilities[r.class_name])}</p>
+              <div class="chart-box tall"><canvas id="labLime"></canvas></div><p class="note">LIME explains with <b>rules</b> on discretised features (e.g. "repair cost > ₹1.2L"). Weights are the surrogate's, not the model's — compare with TreeSHAP.</p></div>`;
+            App.chart('labLime', c => ({ type: 'bar', data: { labels: r.rules.map(x => x.rule), datasets: [{ data: r.rules.map(x => x.weight), backgroundColor: r.rules.map(x => x.weight >= 0 ? App.alpha(c.red, .8) : App.alpha(c.blue, .8)), borderRadius: 3 }] },
+              options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { y: { ticks: { font: { size: 10.5 } } } } } }));
+          } else {
+            const r = await App.post('/api/xai/routing/local', { claim, model, method, class: cls });
+            out.innerHTML = `<div class="panel"><h2>${r.explainer} on ${model.replace('_', ' ')} → ${App.trackPill(r.class_name)} <span class="tag ${method === 'kernel' ? 'tag-measured' : 'tag-rule'}">${method === 'kernel' ? 'model-agnostic' : 'model-specific'}</span></h2>
+              <p class="sub">Claim: ${App.shared.claim ? 'last Live-Demo claim' : 'default example claim'} · output space: ${r.output_space}</p><div class="chart-box tall"><canvas id="labWf"></canvas></div><p class="note blue">${narrate(r)}</p></div>`;
+            waterfall('labWf', r);
+          }
+        }
+      } catch (e) { out.innerHTML = `<div class="panel"><div class="empty down">${App.esc(e.message)}</div></div>`; }
+    };
+    App.$('#labRun', root).onclick = run;
+    run();
+  };
+  // ---------- GLOBAL
+  init.global = function () {
+    let model = 'xgboost', cls = 'assessor';
+    const draw = async () => {
+      const g = await App.get(`/api/xai/routing/global?model=${model}`);
+      const k = g.classes[cls]; const imp = k.importance.slice(0, 12);
+      App.chart('glBar', c => ({ type: 'bar', data: { labels: imp.map(x => x.label), datasets: [{ data: imp.map(x => x.mean_abs), backgroundColor: c.blue, borderRadius: 4 }] },
+        options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { title: { display: true, text: `mean |SHAP| (${model === 'random_forest' ? 'probability' : 'log-odds'})` } } } } }));
+      const bees = k.beeswarm; const labels = bees.map(b => b.label);
+      const col = v => `rgb(${Math.round(59 + v * 180)},${Math.round(130 - v * 62)},${Math.round(246 - v * 178)})`;
+      App.chart('glBee', c => ({ type: 'scatter', data: { datasets: [{ data: bees.flatMap((b, i) => b.points.map(p => ({ x: p[0], y: i + (Math.random() - .5) * .55, v: p[1] }))),
+        pointBackgroundColor: bees.flatMap(b => b.points.map(p => col(p[1]))), pointRadius: 2.2, pointBorderWidth: 0 }] },
+        options: { plugins: { legend: { display: false }, tooltip: { enabled: false } }, scales: { y: { reverse: true, min: -.6, max: bees.length - .4, ticks: { stepSize: 1, autoSkip: false, callback: v => labels[v] || '', font: { size: 10.5 } }, grid: { display: false } }, x: { title: { display: true, text: 'SHAP value (impact on model output)' } } } } }));
+      App.$('#glNote', root).innerHTML = `${g.n} test claims · ${model === 'logreg' ? 'LinearExplainer on standardised inputs' : 'TreeExplainer (exact)'} · class "${App.trackName(cls)}". Read the beeswarm: red dots to the right mean high values of that feature push the claim <i>towards</i> ${App.trackName(cls).toLowerCase()}.`;
+    };
+    App.seg(App.$('#glModel', root), v => { model = v; draw(); }); App.seg(App.$('#glClass', root), v => { cls = v; draw(); }); draw();
+  };
+  // ---------- LOCAL
+  init.local = function () {
+    const claim = defClaim(); let cls = 'assessor';
+    claimForm(App.$('#loForm', root), claim);
+    const run = async () => {
+      const [model, method] = App.$('#loModel', root).value.split('|');
+      App.$('#loHead', root).innerHTML = '<span class="spinner-x"></span> computing…';
+      try {
+        const r = await App.post('/api/xai/routing/local', { claim, model, method, class: cls });
+        App.$('#loHead', root).innerHTML = `${r.explainer} · ${model} · predicted: ${Object.entries(r.probabilities).map(([t, p]) => `${App.trackName(t)} ${App.pct(p)}`).join(' · ')} · baseline ${r.base_value.toFixed(3)} (${r.output_space})`;
+        waterfall('loWater', r); forceBar(App.$('#loForce', root), r); App.$('#loText', root).textContent = narrate(r);
+      } catch (e) { App.$('#loHead', root).textContent = e.message; }
+    };
+    App.seg(App.$('#loClass', root), v => { cls = v; run(); }); App.$('#loRun', root).onclick = run; App.$('#loModel', root).onchange = run; run();
+  };
+  // ---------- DEPENDENCE
+  init.depend = function () {
+    const draw = async () => {
+      const f = App.$('#dpFeat', root).value, cls = App.$('#dpClass', root).value;
+      const [d, p] = await Promise.all([App.get(`/api/xai/routing/dependence?feature=${f}&class=${cls}`), App.post('/api/xai/pdp', { feature: f, class: cls })]);
+      const vals = d.points.map(x => x[2]); const lo = Math.min(...vals), hi = Math.max(...vals);
+      const col = v => { const t = (v - lo) / (hi - lo || 1); return `rgb(${Math.round(59 + t * 180)},${Math.round(130 - t * 62)},${Math.round(246 - t * 178)})`; };
+      App.$('#dpSub', root).innerHTML = `Each dot is a claim: x = ${d.label}, y = its SHAP value for ${App.trackName(cls)}. Colour = <b>${d.color_label}</b> (strongest interaction).`;
+      const logx = f.includes('cost') || f.includes('value');
+      App.chart('dpScatter', c => ({ type: 'scatter', data: { datasets: [{ data: d.points.map(x => ({ x: x[0], y: x[1] })), pointBackgroundColor: d.points.map(x => col(x[2])), pointRadius: 2.6, pointBorderWidth: 0 }] },
+        options: { plugins: { legend: { display: false } }, scales: { x: { type: logx ? 'logarithmic' : 'linear', title: { display: true, text: d.label } }, y: { title: { display: true, text: 'SHAP value' } } } } }));
+      App.chart('dpPdp', c => ({ type: 'line', data: { labels: p.grid, datasets: [...p.ice.map(l => ({ data: l, borderColor: App.alpha(c.muted, .25), borderWidth: 1, pointRadius: 0 })), { label: 'PDP', data: p.pdp, borderColor: c.blue, borderWidth: 3.5, pointRadius: 0 }] },
+        options: { plugins: { legend: { display: false } }, scales: { x: { type: 'linear', title: { display: true, text: p.label } }, y: { min: 0, max: 1, title: { display: true, text: `P(${App.trackName(cls)})` } } } } }));
+    };
+    App.$('#dpFeat', root).onchange = draw; App.$('#dpClass', root).onchange = draw; draw();
+    App.get('/api/xai/permutation').then(pi => {
+      const drawPi = m => { const d = pi.routing[m].slice(0, 12);
+        App.chart('piBar', c => ({ type: 'bar', data: { labels: d.map(x => x.feature.replace(/_/g, ' ')), datasets: [{ data: d.map(x => x.mean), backgroundColor: c.teal, borderRadius: 4, errorBars: d.map(x => x.std) }] }, options: { indexAxis: 'y', plugins: { legend: { display: false } } } })); };
+      App.seg(App.$('#piModel', root), drawPi); drawPi('xgboost');
+    });
+    App.get('/api/xai/routing/dependence?feature=vehicle_age&class=total_loss&color_by=damage_severity_score').then(d => {
+      App.chart('dpAge', c => ({ type: 'scatter', data: { datasets: [{ label: 'claims', data: d.points.map(x => ({ x: x[0], y: x[2] })), pointBackgroundColor: d.points.map(x => x[1] > 0 ? App.alpha(c.red, .7) : App.alpha(c.blue, .5)), pointRadius: 2.5 }] },
+        options: { plugins: { legend: { display: false } }, scales: { x: { title: { display: true, text: 'Vehicle age (years)' } }, y: { title: { display: true, text: 'Severity score from image model' } } } } }));
+      App.$('#dpAge', root).closest('.panel').querySelector('.sub').innerHTML = 'Image-derived severity vs vehicle age. <span style="color:var(--red)">Red</span> = the claim\'s age pushes it <i>towards</i> total-loss review (TreeSHAP) — older, cheaper cars become total losses at lower severity.';
+    });
+  };
+  // ---------- CONFIDENCE
+  init.conf = async function () {
+    const claim = defClaim(); const sweep = await App.get('/api/threshold'); const m = await App.metrics();
+    const thr = App.$('#cfThr', root);
+    const r0 = await App.post('/api/route', { claim });
+    const upd = async () => {
+      const t = +thr.value; App.$('#cfThrO', root).textContent = Math.round(t * 100) + '%';
+      const d = await App.post('/api/route', { claim, threshold: t });
+      const top = Object.entries(d.probabilities).sort((a, b) => b[1] - a[1]);
+      const entropy = -Object.values(d.probabilities).reduce((a, p) => a + (p > 0 ? p * Math.log(p) : 0), 0) / Math.log(3);
+      App.$('#cfPanel', root).innerHTML = `${App.probRows(d.probabilities, App.trackColor, App.trackName)}
+        <dl class="kv mt-2"><dt>Predicted class</dt><dd>${App.trackPill(d.model_route)}</dd><dt>Confidence</dt><dd>${App.pct(d.confidence)}</dd><dt>Margin to 2nd</dt><dd>${App.pct(top[0][1] - top[1][1])}</dd><dt>Uncertainty (entropy)</dt><dd>${App.pct(entropy)} of maximum</dd></dl>`;
+      App.$('#cfDecision', root).innerHTML = d.confidence >= t ? `<div class="esc" style="background:var(--green-s)"><i class="bi bi-check-circle"></i> Above threshold → automatic recommendation: <b>${d.route_name}</b></div>` : `<div class="esc amber"><i class="bi bi-person-exclamation"></i> Below threshold → <b>escalate to a person</b> (routed to assessor).</div>`;
+      const s = sweep.reduce((a, b) => Math.abs(b.threshold - t) < Math.abs(a.threshold - t) ? b : a);
+      App.$('#cfKpis', root).innerHTML = [['Decided automatically', App.pct(s.automated)], ['Manual review volume', App.pct(s.manual)], ['Accuracy on automated', App.pct(s.auto_accuracy, 1)], ['Routing errors / 1,000', s.errors_per_1000.toFixed(0)]]
+        .map(x => `<div class="kpi"><div class="k-label">${x[0]}</div><div class="k-val" style="font-size:22px">${x[1]}</div></div>`).join('');
+      App.chart('cfSweep', c => ({ type: 'line', data: { labels: sweep.map(x => x.threshold), datasets: [
+        { label: 'Share decided automatically', data: sweep.map(x => x.automated), borderColor: c.blue, pointRadius: 0, yAxisID: 'y' },
+        { label: 'Accuracy on automated claims', data: sweep.map(x => x.auto_accuracy), borderColor: c.green, pointRadius: 0, yAxisID: 'y' },
+        { label: 'Errors per 1,000 claims', data: sweep.map(x => x.errors_per_1000), borderColor: c.red, pointRadius: 0, yAxisID: 'y2', borderDash: [5, 4] },
+        { label: 'Current threshold', data: sweep.map(x => Math.abs(x.threshold - t) < .011 ? 1 : null), borderColor: c.amber, backgroundColor: c.amber, pointRadius: 6, showLine: false, yAxisID: 'y' }] },
+        options: { interaction: { mode: 'index', intersect: false }, scales: { x: { title: { display: true, text: 'confidence threshold' } }, y: { min: 0, max: 1 }, y2: { position: 'right', grid: { display: false }, title: { display: true, text: 'errors / 1,000' } } } } }));
+    };
+    thr.oninput = App.debounce(upd, 60); upd();
+    const cnn = m.cnn[m.deployed_cnn];
+    if (cnn) App.chart('cfCover', c => ({ type: 'line', data: { labels: cnn.coverage_test.map(x => x.threshold.toFixed(2)), datasets: [
+      { label: 'Coverage (share of photos decided)', data: cnn.coverage_test.map(x => x.coverage), borderColor: c.blue, pointRadius: 0 },
+      { label: 'Accuracy on those photos', data: cnn.coverage_test.map(x => x.accuracy), borderColor: c.green, pointRadius: 0 }] },
+      options: { scales: { y: { min: 0, max: 1 }, x: { title: { display: true, text: 'image-model confidence threshold' } } } } }));
+    const rc = m.pipeline.routing_calibration; if (rc) {
+      App.$('#cfEce', root).textContent = `Expected calibration error ${rc.ece.toFixed(3)} — points on the diagonal mean stated confidence ≈ observed accuracy.`;
+      const rel = rc.reliability.filter(b => b.count > 0);
+      App.chart('cfRel', c => ({ type: 'line', data: { labels: rel.map(b => b.confidence.toFixed(2)), datasets: [{ label: 'Observed accuracy', data: rel.map(b => b.accuracy), borderColor: c.blue, backgroundColor: c.blue }, { label: 'Perfect calibration', data: rel.map(b => b.confidence), borderColor: c.muted, borderDash: [4, 4], pointRadius: 0 }] },
+        options: { scales: { y: { min: 0, max: 1 } } } }));
+    }
+  };
+  // ---------- WHAT-IF
+  init.whatif = function () {
+    const base = { damage_severity_score: 0.4, damage_category: 'dent', estimated_repair_cost: 35000, vehicle_age: 4, vehicle_market_value: 500000, hidden_damage_risk: 0.15, airbag_deployed: 0, vehicle_drivable: 1, image_quality: 0.85, num_photos: 4, prior_claims: 0 };
+    let A = Object.assign({}, base), B = Object.assign({}, base, { estimated_repair_cost: 250000, vehicle_market_value: 300000, damage_severity_score: 1.6, hidden_damage_risk: 0.5 });
+    const run = App.debounce(async () => {
+      try {
+        const r = await App.post('/api/whatif', { original: A, modified: B });
+        App.$('#wiOut', root).innerHTML = `<div class="d-flex gap-2 align-items-center flex-wrap">${App.trackPill(r.original.route)} <i class="bi bi-arrow-right"></i> ${App.trackPill(r.modified.route)} ${r.flipped ? '<span class="tag tag-red">decision changed</span>' : '<span class="tag tag-measured">same decision</span>'}</div>
+          <h3>Probability change</h3>${['fast_track', 'assessor', 'total_loss'].map(t => `<div class="prob-row"><span>${App.trackName(t)}</span><div class="bar"><span style="width:${r.modified.probabilities[t] * 100}%;background:${App.trackColor(t)}"></span></div><b class="num ${r.delta[t] > 0 ? 'up' : r.delta[t] < 0 ? 'down' : ''}">${r.delta[t] >= 0 ? '+' : ''}${(r.delta[t] * 100).toFixed(0)}pp</b></div>`).join('')}
+          <h3>Changed attributes</h3>${r.changed.length ? '<ul class="small">' + r.changed.map(c => `<li>${App.esc(c.label)}: ${fmtF(c.feature, c.before)} → <b>${fmtF(c.feature, c.after)}</b></li>`).join('') + '</ul>' : '<p class="small muted">none</p>'}
+          ${r.modified.escalations.length ? `<h3>Escalations in modified scenario</h3>${r.modified.escalations.map(e => `<div class="esc ${e.severity}">${App.esc(e.text)}</div>`).join('')}` : ''}
+          <p class="note blue">${r.flipped ? `Changing ${r.changed.map(c => c.label.split(' (')[0].toLowerCase()).join(', ')} moves the lowest-expected-cost track from ${App.trackName(r.original.route).toLowerCase()} to ${App.trackName(r.modified.route).toLowerCase()}.` : 'These changes are not enough to change the recommended track.'}</p>`;
+      } catch (e) { App.$('#wiOut', root).innerHTML = `<div class="down">${App.esc(e.message)}</div>`; }
+    }, 120);
+    const flips = App.debounce(async () => {
+      const f = await App.post('/api/whatif/flips', { claim: A });
+      App.$('#wiFlips', root).innerHTML = f.flips.length ? `<table class="tbl"><thead><tr><th>Feature</th><th class="num">Current</th><th class="num">Flip value</th><th>New route</th><th class="num">Relative change</th></tr></thead><tbody>${f.flips.map(x => `<tr><td>${App.esc(x.label)}</td><td class="num">${fmtF(x.feature, x.current)}</td><td class="num"><b>${fmtF(x.feature, x.flip_value)}</b></td><td>${App.trackPill(x.new_route)}</td><td class="num">${App.pct(x.relative_change)}</td></tr>`).join('')}</tbody></table>`
+        : '<div class="empty">No single-feature change in the searched range flips this decision.</div>';
+    }, 400);
+    const draw = () => { claimForm(App.$('#wiA', root), A, () => { run(); flips(); }); claimForm(App.$('#wiB', root), B, run); run(); flips(); };
+    App.$$('[data-ex]', root).forEach(b => b.onclick = () => {
+      A = Object.assign({}, base);
+      B = { tl: Object.assign({}, base, { estimated_repair_cost: 250000, vehicle_market_value: 300000, damage_severity_score: 1.6, hidden_damage_risk: 0.5 }),
+            hidden: Object.assign({}, base, { airbag_deployed: 1, hidden_damage_risk: 0.55 }),
+            old: Object.assign({}, base, { vehicle_age: 14, vehicle_market_value: 110000, estimated_repair_cost: 70000, damage_severity_score: 1.0 }) }[b.dataset.ex];
+      if (b.dataset.ex === 'old') A = Object.assign({}, base, { vehicle_age: 1, vehicle_market_value: 900000, estimated_repair_cost: 70000, damage_severity_score: 1.0 });
+      draw();
+    });
+    draw();
+  };
+  // ---------- STAKEHOLDERS
+  init.stake = async function () {
+    const out = App.$('#skOut', root);
+    let r = App.shared.lastAssessment;
+    if (!r) { App.loading(out, 'No claim assessed yet — running a sample claim through the pipeline…'); const fd = new FormData(); fd.append('samples', 'moderate_1.jpg'); fd.append('samples', 'moderate_2.jpg'); r = await App.post('/api/assess', fd); }
+    const N = r.narratives;
+    out.innerHTML = `<p class="sub">Claim ${r.claim_ref} · ${App.trackPill(r.decision.route)} · ${App.sevPill(r.severity.label)} ${App.shared.lastAssessment ? '' : '<span class="tag tag-assumption">sample claim</span>'}</p><div class="grid g3">
+      <div class="panel"><h2><i class="bi bi-briefcase"></i> Insurance manager</h2><h3>Why was the claim routed this way?</h3><p>${App.esc(N.manager.why)}</p><h3>Which factors?</h3><ul class="small">${N.manager.factors.map(x => `<li>${App.esc(x)}</li>`).join('')}</ul><h3>Financial implication</h3><p class="small">${App.esc(N.manager.financial)}</p><h3>Manual intervention?</h3><p class="small">${App.esc(N.manager.manual)}</p></div>
+      <div class="panel"><h2><i class="bi bi-clipboard2-pulse"></i> Claims assessor</h2><h3>Components identified</h3><p class="small">${App.esc(N.assessor.components.join(', '))}</p><h3>Predicted severity</h3><p class="small">${App.esc(N.assessor.severity)}</p>
+        <h3>Regions to verify</h3><div class="img-frame mb-2"><img src="${r.photos.find(p => !p.error).gradcam || r.photos.find(p => !p.error).original}"><span class="cap">Grad-CAM attention</span></div><ul class="small">${N.assessor.verify.map(x => `<li>${App.esc(x)}</li>`).join('')}</ul>
+        <h3>Additional evidence</h3><ul class="small">${N.assessor.evidence.map(x => `<li>${App.esc(x)}</li>`).join('')}</ul><h3>What is uncertain</h3><p class="small">${App.esc(N.assessor.uncertain)}</p></div>
+      <div class="panel"><h2><i class="bi bi-person-heart"></i> Customer</h2><h3>What damage was identified?</h3><p>${App.esc(N.customer.damage)}</p><h3>Why is this the next step?</h3><p>${App.esc(N.customer.why)}</p><h3>What happens next?</h3><p>${App.esc(N.customer.next)}</p><h3>Current status</h3><p>${App.esc(N.customer.status)}</p><p class="note">No technical terms: no "probability", "model" or "SHAP" in the customer view.</p></div></div>`;
+  };
+  showPane('compare');
+};
+</script>

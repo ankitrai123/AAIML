@@ -1,0 +1,34 @@
+{
+  "total_images": 4352,
+  "distinct_source_photos": 1609,
+  "cross_split_near_duplicates_in_original_export": 2,
+  "label_conflict_groups_dropped": 4,
+  "new_split_images": {
+    "train": 3017,
+    "val": 241,
+    "test": 242
+  },
+  "new_split_groups": {
+    "train": 1122,
+    "val": 241,
+    "test": 242
+  },
+  "class_counts": {
+    "train": {
+      "minor": 983,
+      "moderate": 1001,
+      "severe": 1033
+    },
+    "val": {
+      "minor": 78,
+      "moderate": 79,
+      "severe": 84
+    },
+    "test": {
+      "minor": 78,
+      "moderate": 80,
+      "severe": 84
+    }
+  },
+  "seed": 42
+}

@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+uploads/*
+!uploads/.gitkeep
+data/audit_log.jsonl
+artifacts/*.keras
+artifacts/*.log
+artifacts/metrics_overrides.json
+.pytest_cache/
