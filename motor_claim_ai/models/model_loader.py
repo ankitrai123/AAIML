@@ -56,8 +56,17 @@ def _rebuild(name):
     from models.preprocess_layers import PreprocessLayer
     head = np.load(config.ARTIFACTS / f"cnn_head_{name}.npz")
     K = tf.keras
-    base = getattr(K.applications, BACKBONES[name])(include_top=False, weights="imagenet",
-                                                       input_shape=(224, 224, 3), pooling="avg")
+    try:
+        base = getattr(K.applications, BACKBONES[name])(include_top=False, weights="imagenet",
+                                                           input_shape=(224, 224, 3), pooling="avg")
+    except Exception as e:
+        import os
+        cache = os.path.join(os.environ.get("KERAS_HOME", os.path.join(os.path.expanduser("~"), ".keras")), "models")
+        raise RuntimeError(
+            f"Could not load the ImageNet weights for {BACKBONES[name]} ({type(e).__name__}: {e}). "
+            f"They are downloaded once (about 100 MB) from storage.googleapis.com on first use. "
+            f"Check the internet connection (some campus / office networks block it), delete any "
+            f"partly downloaded file in {cache} and restart the app.") from e
     inp = K.Input((224, 224, 3), name="image")
     dense = K.layers.Dense(3, name="severity_logits")
     model = K.Model(inp, dense(base(PreprocessLayer(kind=name)(inp))), name=f"severity_{name}")
