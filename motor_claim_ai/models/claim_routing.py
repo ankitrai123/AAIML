@@ -48,7 +48,13 @@ _cache = {}
 def load(name=None):
     name = name or config.DEPLOYED_ROUTING_MODEL
     if name not in _cache:
-        _cache[name] = joblib.load(config.ARTIFACTS / f"routing_{name}.pkl")
+        js = config.ARTIFACTS / f"routing_{name}.json"
+        if js.exists():                     # XGBoost's own portable format (pickles are not portable across machines)
+            from xgboost import XGBClassifier
+            m = XGBClassifier(); m.load_model(js)
+            _cache[name] = m
+        else:
+            _cache[name] = joblib.load(config.ARTIFACTS / f"routing_{name}.pkl")
     return _cache[name]
 
 def predict_proba(claim: dict, name=None) -> dict:
