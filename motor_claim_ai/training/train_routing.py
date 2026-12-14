@@ -45,7 +45,10 @@ def main():
         s["total_loss_recall"] = s["per_class"]["total_loss"]["recall"]
         pred = p.argmax(1)
         s["dangerous_error_rate"] = float(((pred == 0) & (y[te] != 0)).mean())
-        joblib.dump(m, APP / "artifacts" / f"routing_{name}.pkl", compress=3)
+        if name == "xgboost":    # portable native format; XGBoost pickles break across machines
+            m.save_model(APP / "artifacts" / f"routing_{name}.json")
+        else:
+            joblib.dump(m, APP / "artifacts" / f"routing_{name}.pkl", compress=3)
         out[name] = s
         print(name, round(s["accuracy"], 3), round(s["f1_macro"], 3), "TL recall", round(s["total_loss_recall"], 3))
     json.dump(out, open(APP / "artifacts" / "metrics_routing.json", "w"), indent=2)
