@@ -51,6 +51,7 @@ def api(fn):
         try:
             return jsonify(to_json(fn(*a, **k)))
         except ValueError as e:
+            traceback.print_exc()          # show the cause in the server window too
             return jsonify(error=str(e)), 400
         except Exception as e:
             traceback.print_exc()
