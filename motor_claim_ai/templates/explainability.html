@@ -185,11 +185,17 @@ SECTIONS.xai = async function (root) {
   init.lab = async function () {
     const compat = await App.get('/api/xai/compat');
     const samples = await App.samples();
-    let model = 'cnn', method = 'gradcam', img = { sample: 'moderate_1.jpg' };
-    App.$('#labSamples', root).innerHTML = samples.map(s => `<div class="sample ${s.file === 'moderate_1.jpg' ? 'on' : ''}" data-f="${s.file}"><img src="/static/images/samples/${s.file}"><span>${s.label[0]}</span></div>`).join('');
+    let model = 'cnn', method = 'gradcam', img = { sample: 'severe_1.jpg' };
+    App.$('#labSamples', root).innerHTML = samples.map(s => `<div class="sample ${s.file === 'severe_1.jpg' ? 'on' : ''}" data-f="${s.file}"><img src="/static/images/samples/${s.file}"><span>${s.label[0]}</span></div>`).join('');
     App.$('#labSamples', root).addEventListener('click', e => { const s = e.target.closest('.sample'); if (!s) return; img = { sample: s.dataset.f }; App.$$('#labSamples .sample', root).forEach(x => x.classList.toggle('on', x === s)); App.$('#labTokenInfo', root).textContent = ''; });
-    App.shared.xaiUseToken = tok => { img = { token: tok }; App.$$('#labSamples .sample', root).forEach(x => x.classList.remove('on')); App.$('#labTokenInfo', root).innerHTML = '<span class="tag tag-measured">using your uploaded photo</span>'; App.show('xai', 2); };
-    if (App.shared.token) App.shared.xaiUseToken(App.shared.token);
+    const useTok = tok => {
+      const f = tok.startsWith('sample:') ? tok.slice(7) : null;
+      img = f ? { sample: f } : { token: tok };
+      App.$$('#labSamples .sample', root).forEach(x => x.classList.toggle('on', x.dataset.f === f));
+      App.$('#labTokenInfo', root).innerHTML = `<span class="tag tag-measured">${f ? 'photo from your Live-Demo claim' : 'using your uploaded photo'}</span>`;
+    };
+    App.shared.xaiUseToken = tok => { useTok(tok); App.show('xai', 2); run(); };
+    if (App.shared.token) useTok(App.shared.token);
     const isImg = m => m === 'cnn' || m === 'image_logreg';
     const sync = () => {
       App.$$('#labMethod button', root).forEach(b => { b.disabled = !compat[model].includes(b.dataset.v); b.classList.toggle('on', b.dataset.v === method); });
@@ -224,7 +230,7 @@ SECTIONS.xai = async function (root) {
             shap_gradient: ['Gradient SHAP (expected gradients)', 'model-specific', `SHAP-family attribution for differentiable models; background = black, grey and noise images, ${r.nsamples} samples. Used instead of DeepExplainer (not Keras-3 compatible).`],
             shap_partition: ['Partition SHAP (image regions)', 'model-agnostic', `Shapley values over hierarchical image regions with a blur masker, ${r.max_evals} evaluations. Red regions raise P(${r.class_name}).`],
             lime: ['LIME (superpixels)', 'model-agnostic', `${r.segments} SLIC superpixels, ${r.num_samples} perturbed images, local linear surrogate (R² = ${r.surrogate_r2?.toFixed(2)} — low R² means the surrogate fits poorly).`] }[method];
-          out.innerHTML = `<div class="panel grow"><h2>${desc[0]} → ${App.sevPill(r.class_name)} <span class="tag ${desc[1] === 'model-specific' ? 'tag-rule' : 'tag-measured'}">${desc[1]}</span> <span class="small muted">${r.model} · ${r.seconds.toFixed(1)} s</span></h2>
+          out.innerHTML = `<div class="panel grow"><h2>${desc[0]} → ${App.sevPill(r.class_name)} <span class="tag ${desc[1] === 'model-specific' ? 'tag-rule' : 'tag-measured'}">${desc[1]}</span> ${r.cached ? '<span class="tag tag-measured" title="Computed earlier by the same model on this photo; identical inputs give identical output">pre-computed</span> ' : ''}<span class="small muted">${r.model} · ${r.seconds.toFixed(1)} s</span></h2>
             <div class="xai-imgs grow"><div class="img-fit"><div class="img-frame"><img src="${r.original}"><span class="cap">original</span></div></div><div class="img-fit"><div class="img-frame"><img src="${r.heatmap}"><span class="cap">${r.kind === 'attention' ? 'activation heatmap' : 'attribution map'}</span></div></div><div class="img-fit"><div class="img-frame"><img src="${r.overlay}"><span class="cap">overlay</span></div></div></div>
             <div class="grid g2 mt-2"><div>${probs}</div><div><p class="note blue mt-0">${desc[2]}</p>${r.kind !== 'attention' ? '<p class="note">Attention and attribution answer different questions: agreement builds confidence, disagreement is a warning sign.</p>' : ''}</div></div></div>`;
         } else {
@@ -371,7 +377,7 @@ SECTIONS.xai = async function (root) {
   init.stake = async function () {
     const out = App.$('#skOut', root);
     let r = App.shared.lastAssessment;
-    if (!r) { App.loading(out, 'No claim assessed yet — running a sample claim through the pipeline…'); const fd = new FormData(); fd.append('samples', 'moderate_1.jpg'); fd.append('samples', 'moderate_2.jpg'); r = await App.post('/api/assess', fd); }
+    if (!r) { App.loading(out, 'No claim assessed yet — running a sample claim through the pipeline…'); const fd = new FormData(); fd.append('samples', 'severe_1.jpg'); fd.append('preview', '1'); r = await App.post('/api/assess', fd); }
     const N = r.narratives;
     const li = a => `<ul class="mb-1">${a.map(x => `<li>${App.esc(x)}</li>`).join('')}</ul>`;
     const cam = r.photos.find(p => !p.error);

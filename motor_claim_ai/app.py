@@ -61,6 +61,27 @@ def api(fn):
 def body():
     return request.get_json(silent=True) or {}
 
+def cacheable(fn):
+    """Serve a pre-computed result for an identical request (see utils/result_cache.py).
+    Requests about an uploaded photo are never persisted."""
+    @functools.wraps(fn)
+    def wrap(*a, **k):
+        from utils import result_cache
+        b = dict(body())
+        tok = str(b.get("token") or "")
+        if tok.startswith("sample:"):
+            b.pop("token"); b["sample"] = tok.split(":", 1)[1]
+        elif tok:
+            return fn(*a, **k)
+        ck = result_cache.key("api", dict(path=request.path, args=sorted(request.args.items()), body=b))
+        hit = result_cache.get(ck)
+        if hit is not None:
+            return dict(hit, cached=True) if isinstance(hit, dict) else hit
+        out = to_json(fn(*a, **k))
+        result_cache.put(ck, out)
+        return out
+    return wrap
+
 # ---------------------------------------------------------------- data
 @app.get("/api/metrics")
 @api
@@ -119,10 +140,11 @@ def _info_from_form(f):
 def api_assess():
     import pipeline
     files = [(f.filename, f.read()) for f in request.files.getlist("photos") if f.filename]
+    sample_names = set()
     for s in request.form.getlist("samples"):
         p = config.BASE / "static" / "images" / "samples" / os.path.basename(s)
         if p.exists():
-            files.append((p.name, p.read_bytes()))
+            files.append((p.name, p.read_bytes())); sample_names.add(p.name)
     if not files:
         raise ValueError("Please add at least one photo.")
     if len(files) > 8:
@@ -130,7 +152,8 @@ def api_assess():
     thr = request.form.get("threshold"); agg = request.form.get("aggregation", "worst")
     return pipeline.assess(files, _info_from_form(request.form), aggregation=agg,
                            threshold=float(thr) if thr else None,
-                           routing_model=request.form.get("routing_model") or None)
+                           routing_model=request.form.get("routing_model") or None,
+                           sample_names=sample_names, log_it=request.form.get("preview") != "1")
 
 @app.post("/api/quality")
 @api
@@ -149,8 +172,11 @@ def api_quality():
 def _image_from_request(d):
     from utils.image_processing import to_model_input
     import cv2
-    if d.get("token"):
-        p = config.UPLOADS / f"{os.path.basename(d['token'])}.jpg"
+    tok = str(d.get("token") or "")
+    if tok.startswith("sample:"):
+        p = config.BASE / "static" / "images" / "samples" / os.path.basename(tok.split(":", 1)[1])
+    elif tok:
+        p = config.UPLOADS / f"{os.path.basename(tok)}.jpg"
     else:
         p = config.BASE / "static" / "images" / "samples" / os.path.basename(d.get("sample", "moderate_1.jpg"))
     if not p.exists():
@@ -160,6 +186,7 @@ def _image_from_request(d):
 
 @app.post("/api/xai/image")
 @api
+@cacheable
 def api_xai_image():
     import time
     from utils.image_processing import jpg_b64, overlay, diverging_rgb, heat_rgb
@@ -227,6 +254,7 @@ def api_compat():
 
 @app.post("/api/xai/routing/local")
 @api
+@cacheable
 def api_routing_local():
     from explainability import shap_explainer, lime_explainer
     d = body(); claim = d.get("claim", {}); model = d.get("model", "xgboost"); method = d.get("method")
@@ -238,6 +266,7 @@ def api_routing_local():
 
 @app.get("/api/xai/routing/global")
 @api
+@cacheable
 def api_routing_global():
     from explainability import shap_explainer
     model = request.args.get("model", "xgboost"); method = request.args.get("method") or None
@@ -246,6 +275,7 @@ def api_routing_global():
 
 @app.get("/api/xai/routing/dependence")
 @api
+@cacheable
 def api_routing_dependence():
     from explainability import shap_explainer
     return shap_explainer.dependence(request.args.get("feature", "estimated_repair_cost"),
@@ -254,6 +284,7 @@ def api_routing_dependence():
 
 @app.post("/api/xai/pdp")
 @api
+@cacheable
 def api_pdp():
     from explainability.shap_explainer import claims, split
     d = body(); f = d.get("feature", "estimated_repair_cost"); cls = d.get("class", "assessor")
@@ -270,6 +301,7 @@ def api_pdp():
 
 @app.get("/api/xai/permutation")
 @api
+@cacheable
 def api_permutation():
     m = model_loader.metrics()
     return dict(routing={k: v["permutation_importance"] for k, v in m["routing"].items()},
@@ -277,6 +309,7 @@ def api_permutation():
 
 @app.post("/api/whatif")
 @api
+@cacheable
 def api_whatif():
     from explainability import counterfactual
     d = body()
@@ -284,6 +317,7 @@ def api_whatif():
 
 @app.post("/api/whatif/flips")
 @api
+@cacheable
 def api_flips():
     from explainability import counterfactual
     d = body()
@@ -298,6 +332,7 @@ def api_route():
 
 @app.get("/api/threshold")
 @api
+@cacheable
 def api_threshold():
     return model_loader.metrics()["pipeline"].get("threshold_sweep", [])
 

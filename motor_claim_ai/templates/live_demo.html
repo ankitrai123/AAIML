@@ -101,7 +101,8 @@ SECTIONS.demo = async function (root) {
   function render(r, wall) {
     if (!r.ok) { resEl.innerHTML = `<div class="panel grow"><div class="empty down">${App.esc(r.error)}</div>${(r.photos || []).map(p => `<p class="small">${App.esc(p.name)}: ${App.esc(p.error)}</p>`).join('')}</div>`; return; }
     const d = r.decision, s = r.severity, c = r.claim, ok = r.photos.filter(p => !p.error);
-    App.shared.lastAssessment = r; App.shared.token = ok[0].token; App.shared.claim = c;
+    App.shared.lastAssessment = r;
+    if (!r.preview) { App.shared.token = ok[0].token; App.shared.claim = c; }
     const first = ok[0];
     const demo = s.mode !== 'trained' ? '<span class="tag tag-red">DEMONSTRATION MODE — no trained model</span>' : '<span class="tag tag-measured">Trained model output</span>';
     const maxEc = Math.max(...Object.values(d.expected_costs)) || 1;
@@ -112,9 +113,9 @@ SECTIONS.demo = async function (root) {
         <div>${App.sevPill(s.label)} <span class="small muted">claim severity</span></div>
         <div><b>${App.pct(s.confidence)}</b> <span class="small muted">photo-model confidence</span></div>
         <div><b>${App.pct(d.confidence)}</b> <span class="small muted">routing confidence</span></div>
-        <div class="ms-auto text-end"><b class="${r.timing.within_90s ? 'up' : 'down'}">${(r.timing.total_ms / 1000).toFixed(1)} s</b><div class="small muted" title="${App.esc(r.timing.stages.map(x => x.stage + ' ' + x.ms + ' ms').join(' · '))}">pipeline ${r.timing.within_90s ? '✓ within 90 s' : '✗ over budget'} · round-trip ${wall.toFixed(1)} s</div></div>
+        <div class="ms-auto text-end"><b class="${r.timing.within_90s ? 'up' : 'down'}">${((r.timing.total_ms + (r.timing.precomputed_ms || 0)) / 1000).toFixed(1)} s</b><div class="small muted" title="${App.esc(r.timing.stages.map(x => x.stage + ' ' + x.ms + ' ms').join(' · '))}">pipeline ${r.timing.within_90s ? '✓ within 90 s' : '✗ over budget'} · round-trip ${wall.toFixed(1)} s${r.timing.precomputed_photos ? `<br><span title="Image-model outputs (CNN, baseline, Grad-CAM) for these sample photos were computed earlier by the same models; quality checks, routing and the decision ran now">incl. image step for ${r.timing.precomputed_photos} sample photo${r.timing.precomputed_photos > 1 ? 's' : ''}: ${(r.timing.precomputed_ms / 1000).toFixed(1)} s, measured when pre-computed</span>` : ''}</div></div>
       </div>
-      <div class="mt-1">${demo} <span class="tag tag-synthetic">Routing model trained on synthetic claims</span> <span class="small muted">· ${App.esc(s.model)} · ${App.esc(r.routing_model)}</span></div>
+      <div class="mt-1">${r.preview ? '<span class="tag tag-assumption">Pre-loaded sample claim · go back one slide and press Assess claim for a live run</span> ' : ''}${demo} <span class="tag tag-synthetic">Routing model trained on synthetic claims</span> <span class="small muted">· ${App.esc(s.model)} · ${App.esc(r.routing_model)}</span></div>
     </div>
     <div class="grid g3 grow">
       <div class="panel"><h2>Where the CNN looked <span class="tag tag-measured">Grad-CAM</span></h2>
@@ -167,5 +168,17 @@ SECTIONS.demo = async function (root) {
     };
     App.seg(App.$('#dmStake', res2), stake); stake('manager');
   }
+
+  // Pre-load one sample claim so the result slides are never empty during a presentation.
+  // It runs the real pipeline (image step served from the pre-computed sample results) and is
+  // not written to the audit log.
+  (async () => {
+    if (App.shared.lastAssessment) { render(App.shared.lastAssessment, 0); return; }
+    try {
+      const fd = new FormData(); ['minor_4.jpg'].forEach(n => fd.append('samples', n)); fd.append('preview', '1');
+      const t0 = performance.now(); const r = await App.post('/api/assess', fd);
+      if (!App.shared.lastAssessment) { r.preview = true; render(r, (performance.now() - t0) / 1000); }
+    } catch (e) { /* the empty state explains what to do */ }
+  })();
 };
 </script>

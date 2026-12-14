@@ -80,7 +80,7 @@ SECTIONS.mobile = function (root) {
   function go(i) {
     S.screen = i; scr.innerHTML = views[i]();
     App.$$('.journey-step', stepsEl).forEach(e => e.classList.toggle('on', +e.dataset.i === i));
-    App.$('#mbBehindBody', root).innerHTML = steps[i][2] + (i >= 4 && S.result ? `<hr><div>Track: ${App.trackPill(S.result.decision.route)} · severity ${App.sevPill(S.result.severity.label)}<br>Pipeline time <b>${(S.result.timing.total_ms / 1000).toFixed(1)} s</b>${S.result.decision.human_review ? '<br><span class="warn">Escalated to a person: ' + S.result.decision.escalations.map(e => e.code).join(', ') + '</span>' : ''}</div>` : '');
+    App.$('#mbBehindBody', root).innerHTML = steps[i][2] + (i >= 4 && S.result ? `<hr><div>Track: ${App.trackPill(S.result.decision.route)} · severity ${App.sevPill(S.result.severity.label)}<br>Pipeline time <b>${((S.result.timing.total_ms + (S.result.timing.precomputed_ms || 0)) / 1000).toFixed(1)} s</b>${S.result.timing.precomputed_photos ? ' <span class="small muted">(image step pre-computed)</span>' : ''}${S.result.decision.human_review ? '<br><span class="warn">Escalated to a person: ' + S.result.decision.escalations.map(e => e.code).join(', ') + '</span>' : ''}</div>` : '');
     wire();
   }
   function wire() {
@@ -95,7 +95,7 @@ SECTIONS.mobile = function (root) {
       App.post('/api/quality', fd).then(q => { p.q = q; if (S.screen === 2) go(2); }).catch(() => { p.q = { passed: false, checks: [{ ok: false, name: 'unreadable' }] }; go(2); });
     }); go(2); };
     const sm = App.$('#mbSamples', scr);
-    if (sm) sm.onclick = async () => { const s = await App.samples(); const pick = s.filter(x => x.label === 'moderate').slice(0, 2).concat(s.filter(x => x.label === 'minor').slice(0, 1));
+    if (sm) sm.onclick = async () => { const s = await App.samples(); const pick = s.filter(x => ['minor_4.jpg', 'moderate_3.jpg'].includes(x.file));
       S.photos = pick.map(x => ({ kind: 'sample', name: x.file, url: '/static/images/samples/' + x.file, q: { passed: true } })); go(2); };
     const as = App.$('#mbAssess', scr);
     if (as) as.onclick = assess;
