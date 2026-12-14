@@ -1,0 +1,78 @@
+<div class="callout mb"><i class="bi bi-quote"></i> How can an AI-powered image analysis system assess vehicle damage and recommend the appropriate insurance claim-processing route within <b>90 seconds</b>, while minimising operational costs, improving consistency, and reducing claims leakage?</div>
+
+<div class="grid g4 mb">
+  <div class="kpi"><div class="k-label"><span>US average repair cycle time</span></div><div class="k-val">19.3 d</div><div class="k-foot">J.D. Power 2025 (paper §2)</div><i class="bi bi-hourglass-split k-icon"></i></div>
+  <div class="kpi"><div class="k-label"><span>Claims flagged total loss</span></div><div class="k-val">23.1%</div><div class="k-foot">CCC Crash Course 2026 — a record high</div><i class="bi bi-car-front k-icon"></i></div>
+  <div class="kpi"><div class="k-label"><span>Industry claims leakage</span></div><div class="k-val">5–10%</div><div class="k-foot">of claims paid (broad industry estimate)</div><i class="bi bi-droplet k-icon"></i></div>
+  <div class="kpi"><div class="k-label"><span>Supplements on photo estimates</span></div><div class="k-val">&gt;50%</div><div class="k-foot">of original estimate (Mitchell 2018) — routing matters</div><i class="bi bi-receipt k-icon"></i></div>
+</div>
+<p class="note">Figures quoted from the literature survey (The Ninety-Second Claim, Dec 2026). They describe the market, not this project's results.</p>
+
+<div class="grid g2 mb" style="margin-top:18px">
+  <div class="panel">
+    <h2>What goes wrong today</h2>
+    <p class="sub">Click a challenge to see why it matters and how the AI design responds.</p>
+    <div id="pbList"></div>
+  </div>
+  <div class="panel" id="pbDetail"></div>
+</div>
+
+<div class="panel mb">
+  <h2>The three claim-processing routes</h2>
+  <p class="sub">The first big decision on a motor claim is which track it goes down. Each track is cheap when right and expensive when wrong.</p>
+  <div class="grid g3">
+    <div class="track-card ft"><h4><i class="bi bi-lightning-charge"></i> Route 1 · Fast-track settlement</h4>
+      <p class="small">Minor, clearly visible damage (scratches, small dents, broken lamp) that meets eligibility rules — e.g. under the ₹50,000 IRDAI no-survey threshold. Paid from photos.</p>
+      <p class="small warn mb-0"><b>If wrong:</b> hidden damage is missed; insurer pays again through a supplement.</p></div>
+    <div class="track-card as"><h4><i class="bi bi-person-badge"></i> Route 2 · Assessor visit</h4>
+      <p class="small">Moderate or unclear damage, possible hidden or structural damage, or the model is unsure. A person inspects the car.</p>
+      <p class="small warn mb-0"><b>If wrong:</b> an unnecessary visit is paid for and the claimant waits longer.</p></div>
+    <div class="track-card tl"><h4><i class="bi bi-exclamation-octagon"></i> Route 3 · Total-loss review</h4>
+      <p class="small">Estimated repair cost approaches or exceeds the vehicle-value threshold (here 75% of value, an assumption).</p>
+      <p class="small warn mb-0"><b>If wrong:</b> a repairable car is written off, or a write-off sits in a repair shop accruing storage and teardown cost.</p></div>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>Traditional vs AI-enabled workflow</h2>
+  <div class="seg mb-3" id="pbFlowSeg"><button class="on" data-v="trad">Traditional</button><button data-v="ai">AI-enabled</button><button data-v="both">Side by side</button></div>
+  <div id="pbFlow"></div>
+</div>
+
+<script>
+SECTIONS.problem = function (root) {
+  const items = [
+    ['person-walking', 'Manual vehicle inspection', 'Every claim waits for an assessor slot, even a scratched bumper.', 'Photo triage sends only the claims that need a person to a person.', 'Assessor visits on claims that could be fast-tracked'],
+    ['hourglass', 'Delayed claim settlement', 'Survey within 24h, report within 15 days, decision within 7 days of the report (IRDAI). Days add up.', 'Fast-track claims get a recommendation in the same app session (target ≤ 90 s).', 'Cycle time'],
+    ['people', 'Dependence on physical assessors', 'Capacity is fixed; peaks (monsoon, festivals) create backlogs.', 'Assessors focus on moderate/complex claims; workload falls with automation share.', 'Assessor workload'],
+    ['shuffle', 'Inconsistent severity assessment', 'Desk reviewers disagree widely; Tractable found big reviewer-to-reviewer differences (paper §3.4).', 'One calibrated model applies the same standard to every photo; humans review disagreements.', 'Consistency'],
+    ['eye-slash', 'Hidden structural damage', 'Photos show the surface; sensors and structure behind panels are invisible — the main cause of supplements.', 'A hidden-damage risk signal (airbag, drivability, severity) blocks risky claims from the fast track.', 'Supplements / leakage'],
+    ['incognito', 'Fraudulent or manipulated photos', 'Re-used photos, photos of screens, AI-edited damage — doctored-image fraud up ~300% (Allianz, 2021–23).', 'Authenticity check runs before the damage model; flagged claims never reach the fast track.', 'Fraud leakage'],
+    ['signpost-split', 'Incorrect claim routing', 'Fast-tracking a total loss costs far more than sending a scratch to an assessor — errors are not equal.', 'Expected-cost routing uses a cost table agreed with claims staff, not plain accuracy.', 'Routing leakage'],
+    ['cash-stack', 'Operational cost & leakage', 'Leakage = gap between what was paid and what should have been paid; 5–10% of claims paid.', 'Model processing-cost savings and leakage effects separately, then check both in a shadow trial.', 'Cost per claim'],
+  ];
+  const list = App.$('#pbList', root), det = App.$('#pbDetail', root);
+  list.innerHTML = items.map((x, i) => `<div class="journey-step ${i ? '' : 'on'}" data-i="${i}"><i class="bi bi-${x[0]}"></i><b>${x[1]}</b></div>`).join('');
+  const pick = i => {
+    const x = items[i];
+    App.$$('.journey-step', list).forEach(e => e.classList.toggle('on', +e.dataset.i === i));
+    det.innerHTML = `<h2><i class="bi bi-${x[0]}"></i> ${x[1]}</h2>
+      <h3 class="down">The problem</h3><p>${x[2]}</p>
+      <h3 class="up">How the AI design responds</h3><p>${x[3]}</p>
+      <h3>Business metric affected</h3><p><span class="pill tr-assessor">${x[4]}</span></p>`;
+  };
+  list.addEventListener('click', e => { const s = e.target.closest('.journey-step'); if (s) pick(+s.dataset.i); });
+  pick(0);
+  const trad = [['First notice of loss', 'Call centre / app', 'Day 0'], ['Assessor allotted', '≤ 24 h', 'Day 1'], ['Physical survey', 'Travel + inspection', 'Day 2–5'],
+    ['Survey report', '≤ 15 days', 'Day 5–15'], ['Repair / total-loss decision', 'Often after teardown', 'Day 10–20'], ['Settlement', '≤ 7 days of report', 'Day 12–25']];
+  const ai = [['FNOL in app', 'Guided photos', '0 min'], ['Quality & fraud check', 'Automatic', '< 5 s'], ['Severity per photo', 'CNN', '< 2 s'],
+    ['Routing + confidence', 'Expected-cost rule', '< 1 s'], ['Track recommended', 'Or sent to a person', '< 90 s'], ['Settlement', 'Fast-track: same day–2 days', 'Day 0–2']];
+  const flow = (arr, cls) => `<div class="flow">${arr.map((s, i) => `<div class="flow-step ${cls}"><b>${s[0]}</b><span class="d">${s[1]}</span><div class="small mt-1 ${cls === 'hl' ? 'info' : 'warn'}">${s[2]}</div></div>${i < arr.length - 1 ? '<i class="bi bi-arrow-right flow-arrow"></i>' : ''}`).join('')}</div>`;
+  const render = v => {
+    const t = `<h3>Traditional <span class="tag tag-red">12–25 days typical</span></h3>${flow(trad, 'bad')}<p class="note red">Every claim follows the slow path, whatever its size.</p>`;
+    const a = `<h3>AI-enabled <span class="tag tag-measured">pipeline latency measured</span></h3>${flow(ai, 'hl')}<p class="note blue">Only fast-track claims skip the survey; moderate, unsure, risky and total-loss claims still reach a person — sooner and with an evidence pack.</p>`;
+    App.$('#pbFlow', root).innerHTML = v === 'trad' ? t : v === 'ai' ? a : t + '<div style="height:14px"></div>' + a;
+  };
+  App.seg(App.$('#pbFlowSeg', root), render); render('trad');
+};
+</script>

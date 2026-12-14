@@ -1,0 +1,728 @@
+{
+  "n_claims": 2500,
+  "image_model": "resnet50",
+  "routing_model": "xgboost",
+  "cost_table": {
+    "fast_track": {
+      "fast_track": 0,
+      "assessor": 18000,
+      "total_loss": 60000
+    },
+    "assessor": {
+      "fast_track": 4000,
+      "assessor": 0,
+      "total_loss": 8000
+    },
+    "total_loss": {
+      "fast_track": 12000,
+      "assessor": 10000,
+      "total_loss": 0
+    }
+  },
+  "cycle_days": {
+    "fast_track": 2.0,
+    "assessor": 12.0,
+    "total_loss": 25.0
+  },
+  "threshold": 0.6,
+  "scenarios": {
+    "current_practice": {
+      "routing_accuracy": 0.4176,
+      "confusion": [
+        [
+          0,
+          1009,
+          0
+        ],
+        [
+          0,
+          1044,
+          0
+        ],
+        [
+          0,
+          447,
+          0
+        ]
+      ],
+      "total_loss_recall": 0.0,
+      "dangerous_error_rate": 0.0,
+      "fast_track_share": 0.0,
+      "fast_track_precision": null,
+      "leakage_total": 7612000.0,
+      "leakage_per_claim": 3044.8,
+      "leakage_rate": 0.018499822827498145,
+      "cycle_days_mean": 16.0768,
+      "handling_per_claim": 3100.0,
+      "automated_share": 0.0
+    },
+    "baseline": {
+      "routing_accuracy": 0.5532,
+      "confusion": [
+        [
+          215,
+          787,
+          7
+        ],
+        [
+          48,
+          920,
+          76
+        ],
+        [
+          0,
+          199,
+          248
+        ]
+      ],
+      "total_loss_recall": 0.5548098434004475,
+      "dangerous_error_rate": 0.0192,
+      "fast_track_share": 0.1052,
+      "fast_track_precision": 0.8174904942965779,
+      "leakage_total": 6448000.0,
+      "leakage_per_claim": 2579.2,
+      "leakage_rate": 0.015670895637376253,
+      "cycle_days_mean": 15.7968,
+      "handling_per_claim": 3154.76,
+      "automated_share": 0.8108
+    },
+    "cnn": {
+      "routing_accuracy": 0.6068,
+      "confusion": [
+        [
+          356,
+          644,
+          9
+        ],
+        [
+          88,
+          879,
+          77
+        ],
+        [
+          0,
+          165,
+          282
+        ]
+      ],
+      "total_loss_recall": 0.6308724832214765,
+      "dangerous_error_rate": 0.0352,
+      "fast_track_share": 0.1776,
+      "fast_track_precision": 0.8018018018018018,
+      "leakage_total": 6358000.0,
+      "leakage_per_claim": 2543.2,
+      "leakage_rate": 0.015452164153603941,
+      "cycle_days_mean": 14.89,
+      "handling_per_claim": 3009.28,
+      "automated_share": 0.8548
+    },
+    "cnn_deferral": {
+      "routing_accuracy": 0.6052,
+      "confusion": [
+        [
+          356,
+          645,
+          8
+        ],
+        [
+          88,
+          890,
+          66
+        ],
+        [
+          0,
+          180,
+          267
+        ]
+      ],
+      "total_loss_recall": 0.5973154362416108,
+      "dangerous_error_rate": 0.0352,
+      "fast_track_share": 0.1776,
+      "fast_track_precision": 0.8018018018018018,
+      "leakage_total": 6360000.0,
+      "leakage_per_claim": 2544.0,
+      "leakage_rate": 0.015457024853243326,
+      "cycle_days_mean": 14.7608,
+      "handling_per_claim": 2983.36,
+      "automated_share": 0.7343999999999999
+    },
+    "oracle_severity": {
+      "routing_accuracy": 0.7192,
+      "confusion": [
+        [
+          595,
+          407,
+          7
+        ],
+        [
+          122,
+          850,
+          72
+        ],
+        [
+          0,
+          94,
+          353
+        ]
+      ],
+      "total_loss_recall": 0.7897091722595079,
+      "dangerous_error_rate": 0.0488,
+      "fast_track_share": 0.2868,
+      "fast_track_precision": 0.8298465829846583,
+      "leakage_total": 5380000.0,
+      "leakage_per_claim": 2152.0,
+      "leakage_rate": 0.013075282029944827,
+      "cycle_days_mean": 13.344,
+      "handling_per_claim": 2797.72,
+      "automated_share": 0.8988
+    }
+  },
+  "aggregation": {
+    "worst": 0.6068,
+    "mean": 0.6188,
+    "weighted": 0.6172
+  },
+  "stats": {
+    "leakage_cnn_minus_baseline": {
+      "mean": -36.0,
+      "ci95": [
+        -194.4600000000001,
+        119.22000000000025
+      ]
+    },
+    "leakage_cnn_minus_current": {
+      "mean": -500.8,
+      "ci95": [
+        -689.5999999999999,
+        -310.4000000000001
+      ]
+    },
+    "leakage_deferral_minus_cnn": {
+      "mean": 0.8,
+      "ci95": [
+        -34.40000000000009,
+        35.21999999999981
+      ]
+    },
+    "cycle_deferral_minus_current": {
+      "mean": -1.316,
+      "ci95": [
+        -1.6004199999999988,
+        -1.0283200000000015
+      ]
+    },
+    "mcnemar_cnn_vs_baseline": {
+      "b": 312,
+      "c": 178,
+      "statistic": 36.1,
+      "p_value": 1.8744684504065423e-09
+    }
+  },
+  "threshold_sweep": [
+    {
+      "threshold": 0.34,
+      "automated": 1.0,
+      "manual": 0.0,
+      "auto_accuracy": 0.6068,
+      "errors_per_1000": 393.2,
+      "dangerous_per_1000": 35.2,
+      "leakage_per_claim": 2543.2
+    },
+    {
+      "threshold": 0.36,
+      "automated": 1.0,
+      "manual": 0.0,
+      "auto_accuracy": 0.6068,
+      "errors_per_1000": 393.2,
+      "dangerous_per_1000": 35.2,
+      "leakage_per_claim": 2543.2
+    },
+    {
+      "threshold": 0.38,
+      "automated": 0.9992,
+      "manual": 0.0008000000000000229,
+      "auto_accuracy": 0.6068855084067254,
+      "errors_per_1000": 392.79999999999995,
+      "dangerous_per_1000": 35.2,
+      "leakage_per_claim": 2543.2
+    },
+    {
+      "threshold": 0.4,
+      "automated": 0.9984,
+      "manual": 0.0016000000000000458,
+      "auto_accuracy": 0.6069711538461539,
+      "errors_per_1000": 392.40000000000003,
+      "dangerous_per_1000": 35.2,
+      "leakage_per_claim": 2543.2
+    },
+    {
+      "threshold": 0.42,
+      "automated": 0.9964,
+      "manual": 0.0036000000000000476,
+      "auto_accuracy": 0.6081894821356885,
+      "errors_per_1000": 390.40000000000003,
+      "dangerous_per_1000": 35.2,
+      "leakage_per_claim": 2543.2
+    },
+    {
+      "threshold": 0.44,
+      "automated": 0.9952,
+      "manual": 0.0048000000000000265,
+      "auto_accuracy": 0.6085209003215434,
+      "errors_per_1000": 389.6,
+      "dangerous_per_1000": 35.2,
+      "leakage_per_claim": 2543.2
+    },
+    {
+      "threshold": 0.46,
+      "automated": 0.9928,
+      "manual": 0.007199999999999984,
+      "auto_accuracy": 0.6095890410958904,
+      "errors_per_1000": 387.6,
+      "dangerous_per_1000": 35.2,
+      "leakage_per_claim": 2543.2
+    },
+    {
+      "threshold": 0.48,
+      "automated": 0.988,
+      "manual": 0.01200000000000001,
+      "auto_accuracy": 0.6101214574898786,
+      "errors_per_1000": 385.2,
+      "dangerous_per_1000": 35.2,
+      "leakage_per_claim": 2543.2
+    },
+    {
+      "threshold": 0.5,
+      "automated": 0.9812,
+      "manual": 0.01880000000000004,
+      "auto_accuracy": 0.6114961271911945,
+      "errors_per_1000": 381.2,
+      "dangerous_per_1000": 35.2,
+      "leakage_per_claim": 2543.2
+    },
+    {
+      "threshold": 0.52,
+      "automated": 0.9544,
+      "manual": 0.045599999999999974,
+      "auto_accuracy": 0.6173512154233026,
+      "errors_per_1000": 365.20000000000005,
+      "dangerous_per_1000": 35.2,
+      "leakage_per_claim": 2543.2
+    },
+    {
+      "threshold": 0.54,
+      "automated": 0.9292,
+      "manual": 0.07079999999999997,
+      "auto_accuracy": 0.6207490314248816,
+      "errors_per_1000": 352.4,
+      "dangerous_per_1000": 35.2,
+      "leakage_per_claim": 2546.4
+    },
+    {
+      "threshold": 0.56,
+      "automated": 0.9096,
+      "manual": 0.09040000000000004,
+      "auto_accuracy": 0.6253298153034301,
+      "errors_per_1000": 340.8,
+      "dangerous_per_1000": 35.2,
+      "leakage_per_claim": 2549.6
+    },
+    {
+      "threshold": 0.58,
+      "automated": 0.8784,
+      "manual": 0.12160000000000004,
+      "auto_accuracy": 0.6357012750455373,
+      "errors_per_1000": 320.0,
+      "dangerous_per_1000": 35.2,
+      "leakage_per_claim": 2540.8
+    },
+    {
+      "threshold": 0.6,
+      "automated": 0.8544,
+      "manual": 0.14559999999999995,
+      "auto_accuracy": 0.6399812734082397,
+      "errors_per_1000": 307.59999999999997,
+      "dangerous_per_1000": 35.2,
+      "leakage_per_claim": 2544.0
+    },
+    {
+      "threshold": 0.62,
+      "automated": 0.818,
+      "manual": 0.18200000000000005,
+      "auto_accuracy": 0.6484107579462103,
+      "errors_per_1000": 287.6,
+      "dangerous_per_1000": 35.2,
+      "leakage_per_claim": 2541.6
+    },
+    {
+      "threshold": 0.64,
+      "automated": 0.7876,
+      "manual": 0.21240000000000003,
+      "auto_accuracy": 0.6526155408836973,
+      "errors_per_1000": 273.6,
+      "dangerous_per_1000": 35.2,
+      "leakage_per_claim": 2545.6
+    },
+    {
+      "threshold": 0.66,
+      "automated": 0.754,
+      "manual": 0.246,
+      "auto_accuracy": 0.6615384615384615,
+      "errors_per_1000": 255.2,
+      "dangerous_per_1000": 35.2,
+      "leakage_per_claim": 2558.4
+    },
+    {
+      "threshold": 0.68,
+      "automated": 0.7176,
+      "manual": 0.2824,
+      "auto_accuracy": 0.6633221850613155,
+      "errors_per_1000": 241.60000000000002,
+      "dangerous_per_1000": 35.2,
+      "leakage_per_claim": 2565.6
+    },
+    {
+      "threshold": 0.7,
+      "automated": 0.6796,
+      "manual": 0.3204,
+      "auto_accuracy": 0.672160094173043,
+      "errors_per_1000": 222.8,
+      "dangerous_per_1000": 35.2,
+      "leakage_per_claim": 2561.6
+    },
+    {
+      "threshold": 0.72,
+      "automated": 0.6448,
+      "manual": 0.35519999999999996,
+      "auto_accuracy": 0.6767990074441688,
+      "errors_per_1000": 208.4,
+      "dangerous_per_1000": 35.2,
+      "leakage_per_claim": 2580.8
+    },
+    {
+      "threshold": 0.74,
+      "automated": 0.6024,
+      "manual": 0.39759999999999995,
+      "auto_accuracy": 0.6885790172642763,
+      "errors_per_1000": 187.6,
+      "dangerous_per_1000": 35.2,
+      "leakage_per_claim": 2576.0
+    },
+    {
+      "threshold": 0.76,
+      "automated": 0.552,
+      "manual": 0.44799999999999995,
+      "auto_accuracy": 0.6985507246376812,
+      "errors_per_1000": 166.4,
+      "dangerous_per_1000": 35.2,
+      "leakage_per_claim": 2596.0
+    },
+    {
+      "threshold": 0.78,
+      "automated": 0.5036,
+      "manual": 0.49639999999999995,
+      "auto_accuracy": 0.7212073073868149,
+      "errors_per_1000": 140.4,
+      "dangerous_per_1000": 35.2,
+      "leakage_per_claim": 2628.0
+    },
+    {
+      "threshold": 0.8,
+      "automated": 0.4472,
+      "manual": 0.5528,
+      "auto_accuracy": 0.7549194991055456,
+      "errors_per_1000": 109.60000000000001,
+      "dangerous_per_1000": 35.2,
+      "leakage_per_claim": 2629.6
+    },
+    {
+      "threshold": 0.82,
+      "automated": 0.3912,
+      "manual": 0.6088,
+      "auto_accuracy": 0.8016359918200409,
+      "errors_per_1000": 77.60000000000001,
+      "dangerous_per_1000": 34.4,
+      "leakage_per_claim": 2635.2
+    },
+    {
+      "threshold": 0.84,
+      "automated": 0.322,
+      "manual": 0.6779999999999999,
+      "auto_accuracy": 0.8236024844720496,
+      "errors_per_1000": 56.800000000000004,
+      "dangerous_per_1000": 26.8,
+      "leakage_per_claim": 2636.0
+    },
+    {
+      "threshold": 0.86,
+      "automated": 0.2472,
+      "manual": 0.7528,
+      "auto_accuracy": 0.8446601941747572,
+      "errors_per_1000": 38.4,
+      "dangerous_per_1000": 18.0,
+      "leakage_per_claim": 2629.6
+    },
+    {
+      "threshold": 0.88,
+      "automated": 0.1748,
+      "manual": 0.8251999999999999,
+      "auto_accuracy": 0.8718535469107551,
+      "errors_per_1000": 22.4,
+      "dangerous_per_1000": 6.8,
+      "leakage_per_claim": 2623.2
+    },
+    {
+      "threshold": 0.9,
+      "automated": 0.1252,
+      "manual": 0.8748,
+      "auto_accuracy": 0.8753993610223643,
+      "errors_per_1000": 15.6,
+      "dangerous_per_1000": 3.2,
+      "leakage_per_claim": 2710.4
+    },
+    {
+      "threshold": 0.92,
+      "automated": 0.088,
+      "manual": 0.912,
+      "auto_accuracy": 0.8863636363636364,
+      "errors_per_1000": 10.0,
+      "dangerous_per_1000": 0.8,
+      "leakage_per_claim": 2756.8
+    },
+    {
+      "threshold": 0.94,
+      "automated": 0.0604,
+      "manual": 0.9396,
+      "auto_accuracy": 0.9006622516556292,
+      "errors_per_1000": 6.0,
+      "dangerous_per_1000": 0.0,
+      "leakage_per_claim": 2787.2
+    },
+    {
+      "threshold": 0.96,
+      "automated": 0.0396,
+      "manual": 0.9604,
+      "auto_accuracy": 0.9292929292929293,
+      "errors_per_1000": 2.8,
+      "dangerous_per_1000": 0.0,
+      "leakage_per_claim": 2830.4
+    },
+    {
+      "threshold": 0.98,
+      "automated": 0.0224,
+      "manual": 0.9776,
+      "auto_accuracy": 0.9821428571428571,
+      "errors_per_1000": 0.4,
+      "dangerous_per_1000": 0.0,
+      "leakage_per_claim": 2894.4
+    }
+  ],
+  "routing_calibration": {
+    "ece": 0.04276368945837023,
+    "reliability": [
+      {
+        "bin": "0.0-0.1",
+        "count": 0,
+        "confidence": null,
+        "accuracy": null
+      },
+      {
+        "bin": "0.1-0.2",
+        "count": 0,
+        "confidence": null,
+        "accuracy": null
+      },
+      {
+        "bin": "0.2-0.3",
+        "count": 0,
+        "confidence": null,
+        "accuracy": null
+      },
+      {
+        "bin": "0.3-0.4",
+        "count": 4,
+        "confidence": 0.3827936053276062,
+        "accuracy": 0.25
+      },
+      {
+        "bin": "0.4-0.5",
+        "count": 43,
+        "confidence": 0.4659476578235626,
+        "accuracy": 0.46511627906976744
+      },
+      {
+        "bin": "0.5-0.6",
+        "count": 317,
+        "confidence": 0.5500228404998779,
+        "accuracy": 0.5299684542586751
+      },
+      {
+        "bin": "0.6-0.7",
+        "count": 437,
+        "confidence": 0.6513841152191162,
+        "accuracy": 0.6292906178489702
+      },
+      {
+        "bin": "0.7-0.8",
+        "count": 581,
+        "confidence": 0.7543389797210693,
+        "accuracy": 0.7177280550774526
+      },
+      {
+        "bin": "0.8-0.9",
+        "count": 805,
+        "confidence": 0.8492656350135803,
+        "accuracy": 0.7863354037267081
+      },
+      {
+        "bin": "0.9-1.0",
+        "count": 313,
+        "confidence": 0.9437713027000427,
+        "accuracy": 0.8849840255591054
+      }
+    ]
+  },
+  "fairness": {
+    "vehicle_age": [
+      {
+        "group": "0-3y",
+        "n": 693,
+        "accuracy": 0.6219336219336219,
+        "fast_track_share": 0.13131313131313133,
+        "dangerous_rate": 0.031746031746031744,
+        "human_review": 0.2611832611832612
+      },
+      {
+        "group": "3-7y",
+        "n": 1095,
+        "accuracy": 0.617351598173516,
+        "fast_track_share": 0.20821917808219179,
+        "dangerous_rate": 0.04474885844748858,
+        "human_review": 0.2547945205479452
+      },
+      {
+        "group": "7-12y",
+        "n": 544,
+        "accuracy": 0.5551470588235294,
+        "fast_track_share": 0.17830882352941177,
+        "dangerous_rate": 0.025735294117647058,
+        "human_review": 0.2959558823529412
+      },
+      {
+        "group": "12y+",
+        "n": 168,
+        "accuracy": 0.6190476190476191,
+        "fast_track_share": 0.16666666666666666,
+        "dangerous_rate": 0.017857142857142856,
+        "human_review": 0.25595238095238093
+      }
+    ],
+    "value_band": [
+      {
+        "group": "<\u20b93L",
+        "n": 857,
+        "accuracy": 0.5565927654609102,
+        "fast_track_share": 0.14585764294049008,
+        "dangerous_rate": 0.024504084014002333,
+        "human_review": 0.2823803967327888
+      },
+      {
+        "group": "\u20b93-6L",
+        "n": 981,
+        "accuracy": 0.6432212028542303,
+        "fast_track_share": 0.23139653414882771,
+        "dangerous_rate": 0.045871559633027525,
+        "human_review": 0.2619775739041794
+      },
+      {
+        "group": "\u20b96-10L",
+        "n": 485,
+        "accuracy": 0.6247422680412371,
+        "fast_track_share": 0.15051546391752577,
+        "dangerous_rate": 0.03711340206185567,
+        "human_review": 0.22268041237113403
+      },
+      {
+        "group": ">\u20b910L",
+        "n": 177,
+        "accuracy": 0.576271186440678,
+        "fast_track_share": 0.10734463276836158,
+        "dangerous_rate": 0.022598870056497175,
+        "human_review": 0.3220338983050847
+      }
+    ],
+    "region": [
+      {
+        "group": "East",
+        "n": 658,
+        "accuracy": 0.5987841945288754,
+        "fast_track_share": 0.1641337386018237,
+        "dangerous_rate": 0.0364741641337386,
+        "human_review": 0.2826747720364742
+      },
+      {
+        "group": "North",
+        "n": 606,
+        "accuracy": 0.5825082508250825,
+        "fast_track_share": 0.1716171617161716,
+        "dangerous_rate": 0.034653465346534656,
+        "human_review": 0.23432343234323433
+      },
+      {
+        "group": "South",
+        "n": 638,
+        "accuracy": 0.5971786833855799,
+        "fast_track_share": 0.1974921630094044,
+        "dangerous_rate": 0.04075235109717868,
+        "human_review": 0.28056426332288403
+      },
+      {
+        "group": "West",
+        "n": 598,
+        "accuracy": 0.6438127090301003,
+        "fast_track_share": 0.17725752508361203,
+        "dangerous_rate": 0.028428093645484948,
+        "human_review": 0.2625418060200669
+      }
+    ],
+    "photo_quality": [
+      {
+        "group": "low",
+        "n": 104,
+        "accuracy": 0.4807692307692308,
+        "fast_track_share": 0.019230769230769232,
+        "dangerous_rate": 0.009615384615384616,
+        "human_review": 0.4423076923076923
+      },
+      {
+        "group": "medium",
+        "n": 858,
+        "accuracy": 0.6247086247086248,
+        "fast_track_share": 0.1888111888111888,
+        "dangerous_rate": 0.03263403263403263,
+        "human_review": 0.25524475524475526
+      },
+      {
+        "group": "high",
+        "n": 1538,
+        "accuracy": 0.6027308192457738,
+        "fast_track_share": 0.18205461638491546,
+        "dangerous_rate": 0.03836150845253576,
+        "human_review": 0.25942782834850453
+      }
+    ]
+  },
+  "class_mix": {
+    "fast_track": 0.4036,
+    "assessor": 0.4176,
+    "total_loss": 0.1788
+  },
+  "latency_seconds": {
+    "mean": 1.7545724093914032,
+    "p50": 1.8503926992416382,
+    "p95": 2.0853253960609432,
+    "max": 3.8914296627044678,
+    "n_claims": 40,
+    "photos_per_claim": "2-3"
+  }
+}

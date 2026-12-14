@@ -1,0 +1,90 @@
+<p class="lead-x">The best solution is not necessarily the most complex model. Compare four ways of running triage across technical and business dimensions — change the weights or the scores and watch the recommendation move.</p>
+
+<div class="panel mb">
+  <h2>A · Weighted decision matrix <span class="tag tag-assumption">Scores 1–10 are editable assumptions</span></h2>
+  <p class="sub">Measured evidence behind the scores: baseline test macro-F1 <b id="toF1a">–</b>, deployed CNN <b id="toF1b">–</b>; CNN with deferral routes <b id="toAuto">–</b> of claims automatically. Click any score to edit it.</p>
+  <div class="grid g-1-2">
+    <div id="toWeights"></div>
+    <div class="table-wrap"><table class="tbl" id="toMatrix"></table></div>
+  </div>
+  <div class="note blue" id="toWhy"></div>
+</div>
+
+<div class="grid g2 mb">
+  <div class="panel"><h2>B · Radar comparison</h2><div class="chart-box tall"><canvas id="toRadar"></canvas></div></div>
+  <div class="panel"><h2>C · Cost vs performance <span class="tag tag-measured">F1 measured</span> <span class="tag tag-assumption">cost estimated</span></h2>
+    <p class="sub">Annual cost = build cost (by family) + compute (measured latency × claims × 4 photos × ₹/CPU-s). Model C and manual are assumptions.</p>
+    <div class="slider-row"><label>Claims per year</label><output id="toVolO">1,20,000</output><input type="range" class="form-range" id="toVol" min="10000" max="1000000" step="10000" value="120000"></div>
+    <div class="chart-box"><canvas id="toCost"></canvas></div></div>
+</div>
+
+<div class="panel">
+  <h2>D · Risk vs automation matrix</h2>
+  <p class="sub">Which claims are suitable for automation, and which need human verification. Rows: financial / safety risk of a wrong decision. Columns: how certain the model is. Share of replayed claims in each cell shown where measurable.</p>
+  <div class="ram" id="toRam"></div>
+  <p class="note amber">Automation is earned cell by cell: start in the green corner (low risk, high certainty), expand only when shadow-mode evidence supports it.</p>
+</div>
+
+<script>
+SECTIONS.tradeoff = async function (root) {
+  const [t, m] = await Promise.all([App.get('/api/tradeoff'), App.metrics()]);
+  const sc = m.pipeline.scenarios || {};
+  App.$('#toF1a', root).textContent = App.num(m.baseline.logreg?.test.f1_macro);
+  App.$('#toF1b', root).textContent = App.num(m.cnn[m.deployed_cnn]?.test.f1_macro);
+  App.$('#toAuto', root).textContent = App.pct(sc.cnn_deferral?.automated_share);
+  const P = JSON.parse(JSON.stringify(t.process));
+  const dims = { accuracy: 'Prediction performance', speed: 'Processing speed', cost: 'Implementation cost (10 = cheap)', opex: 'Operational cost (10 = cheap)', explainability: 'Explainability', scalability: 'Scalability',
+    human: 'Human intervention (10 = most oversight)', feasibility: 'Deployment feasibility', hidden_risk: 'Hidden-damage handling', cx: 'Customer experience', governance: 'Regulatory & governance fit' };
+  const wKeys = ['accuracy', 'speed', 'cost', 'explainability', 'scalability', 'feasibility'];
+  const w = { accuracy: 30, speed: 20, cost: 15, explainability: 15, scalability: 10, feasibility: 10 };
+  App.$('#toWeights', root).innerHTML = wKeys.map(k => `<div class="slider-row"><label>${dims[k]}</label><output id="tow_${k}">${w[k]}%</output><input type="range" class="form-range" min="0" max="60" value="${w[k]}" data-k="${k}"></div>`).join('') +
+    `<div class="slider-row"><label><b>Gate:</b> minimum prediction-performance score</label><output id="toGateO">5</output><input type="range" class="form-range" id="toGate" min="1" max="9" value="5"></div>` +
+    '<p class="small muted">Weights apply to the six decision criteria; the other rows are shown for discussion and the radar chart. An option below the gate cannot be recommended however cheap it is: the same rule as the model scorecard (the colour/edge baseline reaches only F1 ≈ 0.51 on real photos).</p>';
+  let gate = 5;
+  const names = Object.keys(P);
+  const draw = () => {
+    const tw = wKeys.reduce((a, k) => a + w[k], 0) || 1;
+    const score = n => wKeys.reduce((a, k) => a + P[n][k] * w[k], 0) / tw;
+    const ok = n => P[n].accuracy >= gate;
+    const ranked = names.slice().sort((a, b) => (ok(b) - ok(a)) || (score(b) - score(a)));
+    const best = ok(ranked[0]) ? ranked[0] : null;
+    const rawTop = names.slice().sort((a, b) => score(b) - score(a))[0];
+    App.$('#toMatrix', root).innerHTML = `<thead><tr><th>Dimension</th>${names.map(n => `<th class="num ${n === best ? 'info' : ''}">${n}${ok(n) ? '' : '<br><span class="small muted">below gate</span>'}</th>`).join('')}</tr></thead><tbody>` +
+      Object.entries(dims).map(([k, l]) => `<tr><td>${l} ${wKeys.includes(k) ? `<span class="small muted">(${w[k]}%)</span>` : ''}</td>${names.map(n => `<td class="num" contenteditable="true" data-n="${n}" data-k="${k}" style="color:${P[n][k] >= 7 ? 'var(--green)' : P[n][k] <= 4 ? 'var(--red)' : 'var(--text)'}">${P[n][k]}</td>`).join('')}</tr>`).join('') +
+      `<tr><td><b>Weighted score</b></td>${names.map(n => `<td class="num"><b class="${n === best ? 'info' : ''}">${score(n).toFixed(2)}</b></td>`).join('')}</tr><tr><td><b>Rank</b></td>${names.map(n => `<td class="num">${ok(n) ? ranked.indexOf(n) + 1 : '–'}</td>`).join('')}</tr></tbody>`;
+    App.$$('[contenteditable]', root).forEach(td => td.addEventListener('blur', () => { const v = Math.max(1, Math.min(10, parseFloat(td.textContent) || 1)); P[td.dataset.n][td.dataset.k] = v; draw(); }));
+    const topAcc = names.slice().sort((a, b) => P[b].accuracy - P[a].accuracy)[0];
+    App.$('#toWhy', root).innerHTML = !best ? `<b>No option passes the performance gate of ${gate}.</b> Lower the gate or revise the scores.` :
+      `<b>Recommended under these weights: ${best}</b> (${score(best).toFixed(2)}/10). ` +
+      (rawTop !== best ? `${rawTop} has a higher weighted score (${score(rawTop).toFixed(2)}) but fails the performance gate: cheap and fast does not help if the photos are misread. ` : '') +
+      (topAcc !== best ? `${topAcc} scores highest on prediction performance alone but loses on the other weighted criteria — complexity and accuracy are not the whole business case.` : `It also leads on prediction performance.`);
+    const cols = c => [c.dim, c.teal, c.violet, c.blue];
+    App.chart('toRadar', c => ({ type: 'radar', data: { labels: Object.values(dims).map(x => x.split(' (')[0]), datasets: names.map((n, i) => ({ label: n, data: Object.keys(dims).map(k => P[n][k]),
+      borderColor: cols(c)[i], backgroundColor: App.alpha(cols(c)[i], n === best ? .18 : .04), borderWidth: n === best ? 2.5 : 1.5, pointRadius: 2 })) },
+      options: { scales: { r: { min: 0, max: 10, ticks: { display: false }, grid: { color: c.grid }, angleLines: { color: c.grid }, pointLabels: { font: { size: 10.5 } } } }, plugins: { legend: { position: 'bottom' } } } }));
+  };
+  App.$('#toGate', root).addEventListener('input', e => { gate = +e.target.value; App.$('#toGateO', root).textContent = gate; draw(); });
+  App.$$('#toWeights input[data-k]', root).forEach(i => i.addEventListener('input', () => { w[i.dataset.k] = +i.value; App.$('#tow_' + i.dataset.k, root).textContent = i.value + '%'; draw(); }));
+  draw();
+
+  const cost = () => {
+    const vol = +App.$('#toVol', root).value; App.$('#toVolO', root).textContent = vol.toLocaleString('en-IN');
+    const perSec = 0.02, build = { A: 1500000, B: 6000000 };
+    const pts = t.candidates.filter(c => c.measured).map(c => ({ name: c.name.replace(' (transfer learning)', '').replace(' (hand-crafted features)', ''), fam: c.family, x: build[c.family] + vol * 4 * (c.ms / 1000) * perSec * 12 + (c.family === 'B' ? 1200000 : 300000), y: c.f1 }));
+    const extra = [{ name: 'ViT / VLM (assumed)', fam: 'C', x: 15000000 + vol * 4 * 1.5, y: null }, { name: 'Manual survey (assumed)', fam: 'M', x: vol * 3100, y: null }];
+    App.chart('toCost', c => ({ type: 'scatter', data: { datasets: [
+      { label: 'Model A', data: pts.filter(p => p.fam === 'A').map(p => ({ x: p.x, y: p.y, n: p.name })), backgroundColor: c.muted, pointRadius: 7 },
+      { label: 'Model B', data: pts.filter(p => p.fam === 'B').map(p => ({ x: p.x, y: p.y, n: p.name })), backgroundColor: c.blue, pointRadius: 7 }] },
+      options: { plugins: { tooltip: { callbacks: { label: x => `${x.raw.n}: F1 ${x.raw.y.toFixed(3)}, ${App.inr(x.raw.x, true)}/yr` } }, subtitle: { display: true, text: `Not plotted (no measured F1): ${extra.map(e => `${e.name} ≈ ${App.inr(e.x, true)}/yr`).join(' · ')}` } },
+        scales: { x: { type: 'logarithmic', title: { display: true, text: 'Estimated annual cost (₹, log scale)' }, ticks: { autoSkip: true, maxRotation: 0, callback: v => { const e = Math.pow(10, Math.floor(Math.log10(v))), d = Math.round(v / e); return [1, 2, 5].includes(d) && Math.abs(v - d * e) < e * 1e-6 ? App.inr(v, true) : ''; } } }, y: { title: { display: true, text: 'Test macro-F1 (measured)' } } } } }));
+  };
+  App.$('#toVol', root).oninput = App.debounce(cost, 80); cost();
+
+  const fair = m.pipeline.fairness || {};
+  const ram = [['High risk', [['c-a', 'Low certainty', 'Suspected total loss, unsure photos → senior assessor'], ['c-a', 'Medium certainty', 'Airbag / not drivable → assessor with evidence pack'], ['c-a', 'High certainty', 'Clear total loss → fast total-loss review, human sign-off']]],
+    ['Medium risk', [['c-r', 'Low certainty', 'Moderate damage, poor photos → retake then assessor'], ['c-a', 'Medium certainty', 'Moderate dent, mid-value car → assessor visit'], ['c-g', 'High certainty', 'Moderate, low hidden risk → desk review of AI estimate']]],
+    ['Low risk', [['c-a', 'Low certainty', 'Minor damage, ambiguous → ask for more photos'], ['c-g', 'Medium certainty', 'Minor, below ₹50k → fast-track with spot checks'], ['c-g', 'High certainty', 'Minor scratch / lamp, clear photos → straight-through settlement']]]];
+  App.$('#toRam', root).innerHTML = `<div></div><div class="h">Low model certainty</div><div class="h">Medium</div><div class="h">High model certainty</div>` +
+    ram.map(([r, cells]) => `<div class="h">${r}</div>` + cells.map(c => `<div class="c ${c[0]}"><b>${c[0] === 'c-g' ? 'Automate' : c[0] === 'c-a' ? 'Human verifies' : 'Human decides'}</b>${c[2]}</div>`).join('')).join('');
+};
+</script>

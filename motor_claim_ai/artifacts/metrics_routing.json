@@ -1,0 +1,401 @@
+{
+  "logreg": {
+    "accuracy": 0.7148,
+    "precision_macro": 0.716394516374251,
+    "recall_macro": 0.7117475565530667,
+    "f1_macro": 0.7129607551895858,
+    "qwk": 0.693175508375415,
+    "log_loss": 0.6255943466340557,
+    "ece": 0.02503183654900129,
+    "confusion_matrix": [
+      [
+        812,
+        180,
+        17
+      ],
+      [
+        280,
+        665,
+        99
+      ],
+      [
+        20,
+        117,
+        310
+      ]
+    ],
+    "per_class": {
+      "fast_track": {
+        "precision": 0.7302158273381295,
+        "recall": 0.8047571853320119,
+        "f1": 0.7656765676567657,
+        "support": 1009
+      },
+      "assessor": {
+        "precision": 0.6912681912681913,
+        "recall": 0.6369731800766284,
+        "f1": 0.6630109670987039,
+        "support": 1044
+      },
+      "total_loss": {
+        "precision": 0.7276995305164319,
+        "recall": 0.6935123042505593,
+        "f1": 0.7101947308132875,
+        "support": 447
+      }
+    },
+    "n": 2500,
+    "permutation_importance": [
+      {
+        "feature": "estimated_repair_cost",
+        "mean": 0.10739766961615879,
+        "std": 0.008714551239165483
+      },
+      {
+        "feature": "hidden_damage_risk",
+        "mean": 0.034251913922753216,
+        "std": 0.0037349535094943595
+      },
+      {
+        "feature": "vehicle_market_value",
+        "mean": 0.031347736434778305,
+        "std": 0.010530230066266178
+      },
+      {
+        "feature": "vehicle_drivable",
+        "mean": 0.031046558438068028,
+        "std": 0.004134276794247257
+      },
+      {
+        "feature": "category_panel_crush",
+        "mean": 0.028949415964984192,
+        "std": 0.003818946370925304
+      },
+      {
+        "feature": "repair_to_value_ratio",
+        "mean": 0.027896230311599914,
+        "std": 0.0032697650464119186
+      },
+      {
+        "feature": "airbag_deployed",
+        "mean": 0.01582777113176914,
+        "std": 0.0032366436592328267
+      },
+      {
+        "feature": "category_scratch",
+        "mean": 0.015305421430888843,
+        "std": 0.003021807940008905
+      },
+      {
+        "feature": "vehicle_age",
+        "mean": 0.0037971935146483117,
+        "std": 0.002609815565479302
+      },
+      {
+        "feature": "category_dent",
+        "mean": 0.003786573606853061,
+        "std": 0.0028507970420015654
+      },
+      {
+        "feature": "num_photos",
+        "mean": 0.002032293910896432,
+        "std": 0.004098695105879668
+      },
+      {
+        "feature": "damage_severity_score",
+        "mean": 0.0016163070558670833,
+        "std": 0.0026688887051418944
+      },
+      {
+        "feature": "image_quality",
+        "mean": -0.00011892750897168902,
+        "std": 0.0016294965449653303
+      },
+      {
+        "feature": "category_bumper",
+        "mean": -0.0006978369009529972,
+        "std": 0.002056814245927134
+      },
+      {
+        "feature": "prior_claims",
+        "mean": -0.0022946505761753944,
+        "std": 0.0011589124891332322
+      },
+      {
+        "feature": "category_lamp_glass",
+        "mean": -0.005061033067939147,
+        "std": 0.0010821052109835454
+      }
+    ],
+    "fit_seconds": 0.043264150619506836,
+    "inference_ms": 0.7951259613037109,
+    "total_loss_recall": 0.6935123042505593,
+    "dangerous_error_rate": 0.12
+  },
+  "random_forest": {
+    "accuracy": 0.7132,
+    "precision_macro": 0.7143801793310373,
+    "recall_macro": 0.7118992444957165,
+    "f1_macro": 0.712926277181179,
+    "qwk": 0.7029421331275333,
+    "log_loss": 0.6364221329476366,
+    "ece": 0.02676004696841583,
+    "confusion_matrix": [
+      [
+        787,
+        208,
+        14
+      ],
+      [
+        255,
+        682,
+        107
+      ],
+      [
+        11,
+        122,
+        314
+      ]
+    ],
+    "per_class": {
+      "fast_track": {
+        "precision": 0.7473884140550807,
+        "recall": 0.77998017839445,
+        "f1": 0.7633365664403492,
+        "support": 1009
+      },
+      "assessor": {
+        "precision": 0.6739130434782609,
+        "recall": 0.6532567049808429,
+        "f1": 0.6634241245136187,
+        "support": 1044
+      },
+      "total_loss": {
+        "precision": 0.7218390804597701,
+        "recall": 0.7024608501118568,
+        "f1": 0.7120181405895691,
+        "support": 447
+      }
+    },
+    "n": 2500,
+    "permutation_importance": [
+      {
+        "feature": "hidden_damage_risk",
+        "mean": 0.13202462333384368,
+        "std": 0.005578571184014518
+      },
+      {
+        "feature": "repair_to_value_ratio",
+        "mean": 0.08642470792768675,
+        "std": 0.008263115259445999
+      },
+      {
+        "feature": "estimated_repair_cost",
+        "mean": 0.04381502090583618,
+        "std": 0.0024169740154478397
+      },
+      {
+        "feature": "category_scratch",
+        "mean": 0.006046917302592392,
+        "std": 0.002721226394899379
+      },
+      {
+        "feature": "vehicle_market_value",
+        "mean": 0.003573851835048125,
+        "std": 0.004550325437195397
+      },
+      {
+        "feature": "damage_severity_score",
+        "mean": 0.002291705893052631,
+        "std": 0.00263129608427459
+      },
+      {
+        "feature": "vehicle_drivable",
+        "mean": 0.0021827487430736924,
+        "std": 0.002966047299133571
+      },
+      {
+        "feature": "category_dent",
+        "mean": 0.0006684372816622375,
+        "std": 0.0013460329602695712
+      },
+      {
+        "feature": "category_lamp_glass",
+        "mean": 0.0006292966371312491,
+        "std": 0.0006246585080957317
+      },
+      {
+        "feature": "prior_claims",
+        "mean": 0.0003407953122271934,
+        "std": 0.0002364400603195811
+      },
+      {
+        "feature": "airbag_deployed",
+        "mean": -0.0012035743606364057,
+        "std": 0.0011523593882933082
+      },
+      {
+        "feature": "category_bumper",
+        "mean": -0.0012720032223756173,
+        "std": 0.0013405585936234255
+      },
+      {
+        "feature": "image_quality",
+        "mean": -0.0013535085026014527,
+        "std": 0.00177371715822882
+      },
+      {
+        "feature": "num_photos",
+        "mean": -0.0017821415654494244,
+        "std": 0.001077940794119158
+      },
+      {
+        "feature": "vehicle_age",
+        "mean": -0.002353394642023643,
+        "std": 0.004190209287294116
+      },
+      {
+        "feature": "category_panel_crush",
+        "mean": -0.003141367365999437,
+        "std": 0.002771995524227971
+      }
+    ],
+    "fit_seconds": 1.0814452171325684,
+    "inference_ms": 94.53225135803223,
+    "total_loss_recall": 0.7024608501118568,
+    "dangerous_error_rate": 0.1064
+  },
+  "xgboost": {
+    "accuracy": 0.7164,
+    "precision_macro": 0.7164609320735439,
+    "recall_macro": 0.713262843176529,
+    "f1_macro": 0.7145385512994286,
+    "qwk": 0.7004464135750037,
+    "log_loss": 0.6242042779922485,
+    "ece": 0.04276368945837023,
+    "confusion_matrix": [
+      [
+        795,
+        198,
+        16
+      ],
+      [
+        254,
+        685,
+        105
+      ],
+      [
+        14,
+        122,
+        311
+      ]
+    ],
+    "per_class": {
+      "fast_track": {
+        "precision": 0.7478833490122295,
+        "recall": 0.7879088206144698,
+        "f1": 0.7673745173745173,
+        "support": 1009
+      },
+      "assessor": {
+        "precision": 0.681592039800995,
+        "recall": 0.6561302681992337,
+        "f1": 0.6686188384577842,
+        "support": 1044
+      },
+      "total_loss": {
+        "precision": 0.7199074074074074,
+        "recall": 0.6957494407158836,
+        "f1": 0.7076222980659841,
+        "support": 447
+      }
+    },
+    "n": 2500,
+    "permutation_importance": [
+      {
+        "feature": "hidden_damage_risk",
+        "mean": 0.19514357871982768,
+        "std": 0.007679579345453574
+      },
+      {
+        "feature": "repair_to_value_ratio",
+        "mean": 0.12718116588999692,
+        "std": 0.00969285061890428
+      },
+      {
+        "feature": "estimated_repair_cost",
+        "mean": 0.1066369130442671,
+        "std": 0.00460379105387501
+      },
+      {
+        "feature": "category_panel_crush",
+        "mean": 0.01976035174198103,
+        "std": 0.005887479861995591
+      },
+      {
+        "feature": "damage_severity_score",
+        "mean": 0.011798610325007952,
+        "std": 0.002754348417481357
+      },
+      {
+        "feature": "vehicle_market_value",
+        "mean": 0.008648165759105342,
+        "std": 0.001862082342358927
+      },
+      {
+        "feature": "vehicle_drivable",
+        "mean": 0.008424170475178539,
+        "std": 0.0020519972680798277
+      },
+      {
+        "feature": "category_scratch",
+        "mean": 0.0040805272600947795,
+        "std": 0.0014396675170596659
+      },
+      {
+        "feature": "category_bumper",
+        "mean": 0.0014366713406879007,
+        "std": 0.0017138751653724615
+      },
+      {
+        "feature": "prior_claims",
+        "mean": 0.0006084504496286502,
+        "std": 0.0013993425862146322
+      },
+      {
+        "feature": "category_lamp_glass",
+        "mean": 8.078374557400903e-05,
+        "std": 0.0006610232505050937
+      },
+      {
+        "feature": "airbag_deployed",
+        "mean": 4.323395336238711e-05,
+        "std": 0.0007445193616391699
+      },
+      {
+        "feature": "vehicle_age",
+        "mean": -0.0007346391184084089,
+        "std": 0.0026405558161160625
+      },
+      {
+        "feature": "category_dent",
+        "mean": -0.0009694216084131568,
+        "std": 0.0013952780729759944
+      },
+      {
+        "feature": "num_photos",
+        "mean": -0.0011234539830599966,
+        "std": 0.0031095781071269002
+      },
+      {
+        "feature": "image_quality",
+        "mean": -0.0011858969430283972,
+        "std": 0.003434269988462357
+      }
+    ],
+    "fit_seconds": 0.6240823268890381,
+    "inference_ms": 0.8981227874755859,
+    "total_loss_recall": 0.6957494407158836,
+    "dangerous_error_rate": 0.1072
+  }
+}
