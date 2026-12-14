@@ -1,42 +1,39 @@
-<div class="callout mb"><i class="bi bi-quote"></i> How can an AI-powered image analysis system assess vehicle damage and recommend the appropriate insurance claim-processing route within <b>90 seconds</b>, while minimising operational costs, improving consistency, and reducing claims leakage?</div>
+<div class="slide" data-sub="The question &amp; the three routes">
+<div class="callout"><i class="bi bi-quote"></i> How can AI image analysis assess vehicle damage and recommend the right claim route within <b>90 seconds</b> — cutting cost, improving consistency and reducing leakage?</div>
 
-<div class="grid g4 mb">
-  <div class="kpi"><div class="k-label"><span>US average repair cycle time</span></div><div class="k-val">19.3 d</div><div class="k-foot">J.D. Power 2025 (paper §2)</div><i class="bi bi-hourglass-split k-icon"></i></div>
-  <div class="kpi"><div class="k-label"><span>Claims flagged total loss</span></div><div class="k-val">23.1%</div><div class="k-foot">CCC Crash Course 2026 — a record high</div><i class="bi bi-car-front k-icon"></i></div>
-  <div class="kpi"><div class="k-label"><span>Industry claims leakage</span></div><div class="k-val">5–10%</div><div class="k-foot">of claims paid (broad industry estimate)</div><i class="bi bi-droplet k-icon"></i></div>
-  <div class="kpi"><div class="k-label"><span>Supplements on photo estimates</span></div><div class="k-val">&gt;50%</div><div class="k-foot">of original estimate (Mitchell 2018) — routing matters</div><i class="bi bi-receipt k-icon"></i></div>
+<div class="grid g4">
+  <div class="kpi"><div class="k-label"><span>US average repair cycle</span></div><div class="k-val">19.3 d</div><div class="k-foot">J.D. Power 2025</div><i class="bi bi-hourglass-split k-icon"></i></div>
+  <div class="kpi"><div class="k-label"><span>Claims flagged total loss</span></div><div class="k-val">23.1%</div><div class="k-foot">CCC 2026 — record high</div><i class="bi bi-car-front k-icon"></i></div>
+  <div class="kpi"><div class="k-label"><span>Industry claims leakage</span></div><div class="k-val">5–10%</div><div class="k-foot">of claims paid</div><i class="bi bi-droplet k-icon"></i></div>
+  <div class="kpi"><div class="k-label"><span>Supplements on photo estimates</span></div><div class="k-val">&gt;50%</div><div class="k-foot">Mitchell 2018</div><i class="bi bi-receipt k-icon"></i></div>
 </div>
-<p class="note">Figures quoted from the literature survey (The Ninety-Second Claim, Dec 2026). They describe the market, not this project's results.</p>
 
-<div class="grid g2 mb" style="margin-top:18px">
-  <div class="panel">
-    <h2>What goes wrong today</h2>
-    <p class="sub">Click a challenge to see why it matters and how the AI design responds.</p>
-    <div id="pbList"></div>
-  </div>
+<div class="grid g3">
+  <div class="track-card ft"><h4><i class="bi bi-lightning-charge"></i> Fast-track settlement</h4>
+    <p class="small mb-1">Minor, visible damage under the ₹50,000 no-survey limit. Paid from photos.</p>
+    <p class="small warn mb-0"><b>If wrong:</b> hidden damage missed; paid again via a supplement.</p></div>
+  <div class="track-card as"><h4><i class="bi bi-person-badge"></i> Assessor visit</h4>
+    <p class="small mb-1">Moderate or unclear damage, possible hidden damage, or the model is unsure.</p>
+    <p class="small warn mb-0"><b>If wrong:</b> an unnecessary visit; the claimant waits longer.</p></div>
+  <div class="track-card tl"><h4><i class="bi bi-exclamation-octagon"></i> Total-loss review</h4>
+    <p class="small mb-1">Repair cost near the vehicle value (here ≥ 75%, an assumption).</p>
+    <p class="small warn mb-0"><b>If wrong:</b> a repairable car written off, or a write-off stuck in a repair shop.</p></div>
+</div>
+<p class="note mt-0">Market figures are from the literature survey; they describe the industry, not this project's results.</p>
+</div>
+
+<div class="slide" data-sub="What goes wrong today">
+<div class="grid g-1-2 grow">
+  <div class="panel"><h2>Eight pain points</h2><p class="sub">Click one to see the AI design response.</p><div id="pbList"></div></div>
   <div class="panel" id="pbDetail"></div>
 </div>
-
-<div class="panel mb">
-  <h2>The three claim-processing routes</h2>
-  <p class="sub">The first big decision on a motor claim is which track it goes down. Each track is cheap when right and expensive when wrong.</p>
-  <div class="grid g3">
-    <div class="track-card ft"><h4><i class="bi bi-lightning-charge"></i> Route 1 · Fast-track settlement</h4>
-      <p class="small">Minor, clearly visible damage (scratches, small dents, broken lamp) that meets eligibility rules — e.g. under the ₹50,000 IRDAI no-survey threshold. Paid from photos.</p>
-      <p class="small warn mb-0"><b>If wrong:</b> hidden damage is missed; insurer pays again through a supplement.</p></div>
-    <div class="track-card as"><h4><i class="bi bi-person-badge"></i> Route 2 · Assessor visit</h4>
-      <p class="small">Moderate or unclear damage, possible hidden or structural damage, or the model is unsure. A person inspects the car.</p>
-      <p class="small warn mb-0"><b>If wrong:</b> an unnecessary visit is paid for and the claimant waits longer.</p></div>
-    <div class="track-card tl"><h4><i class="bi bi-exclamation-octagon"></i> Route 3 · Total-loss review</h4>
-      <p class="small">Estimated repair cost approaches or exceeds the vehicle-value threshold (here 75% of value, an assumption).</p>
-      <p class="small warn mb-0"><b>If wrong:</b> a repairable car is written off, or a write-off sits in a repair shop accruing storage and teardown cost.</p></div>
-  </div>
 </div>
 
-<div class="panel">
-  <h2>Traditional vs AI-enabled workflow</h2>
-  <div class="seg mb-3" id="pbFlowSeg"><button class="on" data-v="trad">Traditional</button><button data-v="ai">AI-enabled</button><button data-v="both">Side by side</button></div>
+<div class="slide" data-sub="Traditional vs AI workflow">
+<div class="panel grow">
+  <div class="seg mb-2 align-self-start" id="pbFlowSeg"><button data-v="trad">Traditional</button><button data-v="ai">AI-enabled</button><button class="on" data-v="both">Side by side</button></div>
   <div id="pbFlow"></div>
+</div>
 </div>
 
 <script>
@@ -71,8 +68,8 @@ SECTIONS.problem = function (root) {
   const render = v => {
     const t = `<h3>Traditional <span class="tag tag-red">12–25 days typical</span></h3>${flow(trad, 'bad')}<p class="note red">Every claim follows the slow path, whatever its size.</p>`;
     const a = `<h3>AI-enabled <span class="tag tag-measured">pipeline latency measured</span></h3>${flow(ai, 'hl')}<p class="note blue">Only fast-track claims skip the survey; moderate, unsure, risky and total-loss claims still reach a person — sooner and with an evidence pack.</p>`;
-    App.$('#pbFlow', root).innerHTML = v === 'trad' ? t : v === 'ai' ? a : t + '<div style="height:14px"></div>' + a;
+    App.$('#pbFlow', root).innerHTML = v === 'trad' ? t : v === 'ai' ? a : t + '<div style="height:10px"></div>' + a;
   };
-  App.seg(App.$('#pbFlowSeg', root), render); render('trad');
+  App.seg(App.$('#pbFlowSeg', root), render); render('both');
 };
 </script>

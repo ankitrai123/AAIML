@@ -1,39 +1,43 @@
-<p class="lead-x">Upload one or more photos of the same vehicle (or pick samples from the held-out test set), add the first-notice facts, and run the full pipeline: quality &amp; authenticity check → CNN severity per photo → claim-level score → routing model → lowest-expected-cost track, with human escalation.</p>
-
-<div class="grid g-1-2">
-  <div>
-    <div class="panel">
-      <h2>1 · Photos</h2>
-      <div class="dropzone" id="dmDrop"><i class="bi bi-cloud-arrow-up" style="font-size:26px"></i><div><b>Drop photos here</b> or click to browse</div><div class="small">JPG / PNG / WEBP · up to 8 per claim · 10 MB each</div></div>
-      <input type="file" id="dmFile" accept="image/*" multiple hidden>
-      <div class="thumbs" id="dmThumbs"></div>
-      <h3>Or use sample photos <span class="tag tag-measured">held-out test set</span></h3>
-      <div class="samples" id="dmSamples"></div>
-      <p class="note">Sample photos come from the test split — the model never saw them during training.</p>
-    </div>
-    <div class="panel">
-      <h2>2 · First-notice facts</h2>
-      <div class="row g-2">
-        <div class="col-6"><label class="form-label">Vehicle market value (₹)</label><input class="form-control" id="dmValue" type="number" value="500000" step="10000"></div>
-        <div class="col-6"><label class="form-label">Vehicle age (years)</label><input class="form-control" id="dmAge" type="number" value="5" step="0.5" min="0"></div>
-        <div class="col-6"><label class="form-label">Damage category <span class="tag tag-rule">claimant-reported</span></label>
-          <select class="form-select" id="dmCat"><option value="">Not reported</option><option value="scratch">Scratch / paint</option><option value="dent">Dent</option><option value="lamp_glass">Broken lamp / glass</option><option value="bumper">Bumper damage</option><option value="panel_crush">Crushed panel / structural</option></select></div>
-        <div class="col-6"><label class="form-label">Affected component <span class="tag tag-rule">claimant-reported</span></label>
-          <select class="form-select" id="dmComp"><option value="">Not reported</option></select></div>
-        <div class="col-6"><label class="form-label">Repair estimate (₹, optional)</label><input class="form-control" id="dmCost" type="number" placeholder="auto (illustrative)"></div>
-        <div class="col-3"><label class="form-label">Airbag deployed</label><select class="form-select" id="dmAirbag"><option value="0">No</option><option value="1">Yes</option></select></div>
-        <div class="col-3"><label class="form-label">Drivable</label><select class="form-select" id="dmDrive"><option value="1">Yes</option><option value="0">No</option></select></div>
-      </div>
-      <h3>Decision settings</h3>
-      <div class="slider-row"><label>Confidence threshold for automatic decisions</label><output id="dmThrO">60%</output><input type="range" class="form-range" id="dmThr" min="0.34" max="0.95" step="0.01" value="0.60"></div>
-      <div class="row g-2">
-        <div class="col-6"><label class="form-label">Combine photos</label><select class="form-select" id="dmAgg"><option value="worst">Worst photo (conservative)</option><option value="mean">Average</option><option value="weighted">Confidence-weighted</option></select></div>
-        <div class="col-6"><label class="form-label">Routing model</label><select class="form-select" id="dmRm"><option value="xgboost">XGBoost</option><option value="random_forest">Random Forest</option><option value="logreg">Logistic Regression</option></select></div>
-      </div>
-      <button class="btn btn-primary w-100 mt-3" id="dmRun"><i class="bi bi-cpu"></i> Assess claim</button>
-    </div>
+<div class="slide" data-sub="Set up a claim">
+<div class="grid g2 grow">
+  <div class="panel">
+    <h2>1 · Photos <span class="small muted fw-normal">up to 8 · JPG / PNG / WEBP</span></h2>
+    <div class="dropzone" id="dmDrop"><i class="bi bi-cloud-arrow-up"></i> <b>Drop photos here</b> or click to browse</div>
+    <input type="file" id="dmFile" accept="image/*" multiple hidden>
+    <div class="thumbs" id="dmThumbs"></div>
+    <h3>Or pick sample photos <span class="tag tag-measured">held-out test set — never seen in training</span></h3>
+    <div class="samples" id="dmSamples"></div>
   </div>
-  <div id="dmOut"><div class="panel"><div class="empty"><i class="bi bi-camera" style="font-size:30px"></i><p class="mb-0 mt-2">Add photos and press <b>Assess claim</b>.<br>Results, heatmaps and the recommended route appear here.</p></div></div></div>
+  <div class="panel">
+    <h2>2 · First-notice facts</h2>
+    <div class="row g-2">
+      <div class="col-6"><label class="form-label">Vehicle value (₹)</label><input class="form-control form-control-sm" id="dmValue" type="number" value="500000" step="10000"></div>
+      <div class="col-6"><label class="form-label">Vehicle age (years)</label><input class="form-control form-control-sm" id="dmAge" type="number" value="5" step="0.5" min="0"></div>
+      <div class="col-6"><label class="form-label">Damage category <span class="tag tag-rule">reported</span></label>
+        <select class="form-select form-select-sm" id="dmCat"><option value="">Not reported</option><option value="scratch">Scratch / paint</option><option value="dent">Dent</option><option value="lamp_glass">Broken lamp / glass</option><option value="bumper">Bumper damage</option><option value="panel_crush">Crushed panel / structural</option></select></div>
+      <div class="col-6"><label class="form-label">Component <span class="tag tag-rule">reported</span></label><select class="form-select form-select-sm" id="dmComp"><option value="">Not reported</option></select></div>
+      <div class="col-6"><label class="form-label">Repair estimate (₹, optional)</label><input class="form-control form-control-sm" id="dmCost" type="number" placeholder="auto (illustrative)"></div>
+      <div class="col-3"><label class="form-label">Airbag</label><select class="form-select form-select-sm" id="dmAirbag"><option value="0">No</option><option value="1">Yes</option></select></div>
+      <div class="col-3"><label class="form-label">Drivable</label><select class="form-select form-select-sm" id="dmDrive"><option value="1">Yes</option><option value="0">No</option></select></div>
+    </div>
+    <h3>Decision settings</h3>
+    <div class="slider-row"><label>Confidence threshold for automatic decisions</label><output id="dmThrO">60%</output><input type="range" class="form-range" id="dmThr" min="0.34" max="0.95" step="0.01" value="0.60"></div>
+    <div class="row g-2">
+      <div class="col-6"><label class="form-label">Combine photos</label><select class="form-select form-select-sm" id="dmAgg"><option value="worst">Worst photo (conservative)</option><option value="mean">Average</option><option value="weighted">Confidence-weighted</option></select></div>
+      <div class="col-6"><label class="form-label">Routing model</label><select class="form-select form-select-sm" id="dmRm"><option value="xgboost">XGBoost</option><option value="random_forest">Random Forest</option><option value="logreg">Logistic Regression</option></select></div>
+    </div>
+    <button class="btn btn-primary w-100 mt-auto" id="dmRun"><i class="bi bi-cpu"></i> Assess claim</button>
+    <div id="dmProgress" class="small muted mt-2"></div>
+  </div>
+</div>
+</div>
+
+<div class="slide" data-sub="AI result">
+<div id="dmRes" class="grow col"><div class="panel grow"><div class="empty m-auto"><i class="bi bi-camera" style="font-size:28px"></i><p class="mb-0 mt-2">No claim assessed yet.<br>Go back one slide, add photos and press <b>Assess claim</b>.</p></div></div></div>
+</div>
+
+<div class="slide" data-sub="Photo checks &amp; explanations">
+<div id="dmRes2" class="grow col"><div class="panel grow"><div class="empty m-auto">Assess a claim first — per-photo checks and stakeholder explanations appear here.</div></div></div>
 </div>
 
 <script>
@@ -73,97 +77,95 @@ SECTIONS.demo = async function (root) {
   });
   const thr = App.$('#dmThr', root); thr.oninput = () => App.$('#dmThrO', root).textContent = Math.round(thr.value * 100) + '%';
 
-  const out = App.$('#dmOut', root);
-  const stages = ['Validating photos', 'Checking quality & authenticity', 'Pre-processing (224×224, letterbox)', 'CNN severity per photo', 'Grad-CAM attention map', 'Combining photos into one claim score', 'Routing model + expected-cost rule', 'Confidence & escalation checks'];
+
+  const resEl = App.$('#dmRes', root), res2 = App.$('#dmRes2', root), prog = App.$('#dmProgress', root);
+  const stages = ['Quality & authenticity', 'Pre-processing', 'CNN severity', 'Grad-CAM', 'Combine photos', 'Routing + expected cost', 'Escalation checks'];
   App.$('#dmRun', root).onclick = async () => {
     if (!items.length) { App.toast('Add at least one photo first', true); return; }
     const fd = new FormData();
     items.forEach(it => it.kind === 'file' ? fd.append('photos', it.file, it.name) : fd.append('samples', it.name));
     const f = { vehicle_market_value: '#dmValue', vehicle_age: '#dmAge', damage_category: '#dmCat', component: '#dmComp', estimated_repair_cost: '#dmCost', airbag_deployed: '#dmAirbag', vehicle_drivable: '#dmDrive', aggregation: '#dmAgg', routing_model: '#dmRm', threshold: '#dmThr' };
     Object.entries(f).forEach(([k, s]) => fd.append(k, App.$(s, root).value));
-    let i = 0;
-    out.innerHTML = `<div class="panel"><h2>Analysing ${items.length} photo${items.length > 1 ? 's' : ''}…</h2><ul class="m-prog" id="dmProg" style="color:var(--muted)">${stages.map(s => `<li><i class="bi bi-circle"></i>${s}</li>`).join('')}</ul></div>`;
-    const tick = setInterval(() => { const li = App.$$('#dmProg li', out); if (i < li.length) { li[i].className = 'run'; if (i) { li[i - 1].className = 'done'; li[i - 1].querySelector('i').className = 'bi bi-check-circle-fill'; } i++; } }, 280);
+    const btn = App.$('#dmRun', root); btn.disabled = true;
+    let i = 0; prog.innerHTML = `<span class="spinner-x"></span> ${stages[0]}…`;
+    const tick = setInterval(() => { i = Math.min(stages.length - 1, i + 1); prog.innerHTML = `<span class="spinner-x"></span> ${stages[i]}…`; }, 280);
     const t0 = performance.now();
     try {
       const r = await App.post('/api/assess', fd);
-      clearInterval(tick); render(r, (performance.now() - t0) / 1000);
-    } catch (e) { clearInterval(tick); out.innerHTML = `<div class="panel"><div class="empty down">${App.esc(e.message)}</div></div>`; }
+      clearInterval(tick); prog.textContent = ''; render(r, (performance.now() - t0) / 1000);
+      App.show('demo', 1);
+    } catch (e) { clearInterval(tick); prog.innerHTML = `<span class="down">${App.esc(e.message)}</span>`; }
+    btn.disabled = false;
   };
 
   function render(r, wall) {
-    if (!r.ok) { out.innerHTML = `<div class="panel"><div class="empty down">${App.esc(r.error)}</div>${(r.photos || []).map(p => `<p class="small">${App.esc(p.name)}: ${App.esc(p.error)}</p>`).join('')}</div>`; return; }
+    if (!r.ok) { resEl.innerHTML = `<div class="panel grow"><div class="empty down">${App.esc(r.error)}</div>${(r.photos || []).map(p => `<p class="small">${App.esc(p.name)}: ${App.esc(p.error)}</p>`).join('')}</div>`; return; }
     const d = r.decision, s = r.severity, c = r.claim, ok = r.photos.filter(p => !p.error);
     App.shared.lastAssessment = r; App.shared.token = ok[0].token; App.shared.claim = c;
     const first = ok[0];
     const demo = s.mode !== 'trained' ? '<span class="tag tag-red">DEMONSTRATION MODE — no trained model</span>' : '<span class="tag tag-measured">Trained model output</span>';
-    out.innerHTML = `
+    const maxEc = Math.max(...Object.values(d.expected_costs)) || 1;
+    resEl.innerHTML = `
     <div class="panel">
       <div class="result-head">
         <div><div class="small muted">Recommended route · ${r.claim_ref}</div><div class="route-big" style="color:${App.trackColor(d.route)}">${d.route_name}</div></div>
         <div>${App.sevPill(s.label)} <span class="small muted">claim severity</span></div>
         <div><b>${App.pct(s.confidence)}</b> <span class="small muted">photo-model confidence</span></div>
         <div><b>${App.pct(d.confidence)}</b> <span class="small muted">routing confidence</span></div>
-        <div class="ms-auto text-end"><b class="${r.timing.within_90s ? 'up' : 'down'}">${(r.timing.total_ms / 1000).toFixed(1)} s</b><div class="small muted">pipeline time ${r.timing.within_90s ? '✓ within 90 s' : '✗ over budget'}</div></div>
+        <div class="ms-auto text-end"><b class="${r.timing.within_90s ? 'up' : 'down'}">${(r.timing.total_ms / 1000).toFixed(1)} s</b><div class="small muted" title="${App.esc(r.timing.stages.map(x => x.stage + ' ' + x.ms + ' ms').join(' · '))}">pipeline ${r.timing.within_90s ? '✓ within 90 s' : '✗ over budget'} · round-trip ${wall.toFixed(1)} s</div></div>
       </div>
-      <div class="mt-2">${demo} <span class="tag tag-synthetic">Routing model trained on synthetic claims</span> <span class="small muted">· ${App.esc(s.model)} · ${App.esc(r.routing_model)}</span></div>
-      ${d.human_review ? `<h3 class="warn"><i class="bi bi-person-exclamation"></i> Human review required</h3>${d.escalations.map(e => `<div class="esc ${e.severity}"><i class="bi bi-${e.severity === 'red' ? 'shield-exclamation' : 'exclamation-triangle'}"></i>${App.esc(e.text)}</div>`).join('')}` : `<p class="note green">No escalation condition triggered. This is still a recommendation — the insurer confirms the settlement.</p>`}
-      ${d.model_route !== d.route ? `<p class="note amber">The cost-minimising track was <b>${App.trackName(d.model_route)}</b>; safety rules moved it to <b>${d.route_name}</b>.</p>` : ''}
+      <div class="mt-1">${demo} <span class="tag tag-synthetic">Routing model trained on synthetic claims</span> <span class="small muted">· ${App.esc(s.model)} · ${App.esc(r.routing_model)}</span></div>
     </div>
-
-    <div class="panel">
-      <h2>Assessment summary</h2>
-      <div class="grid g2">
+    <div class="grid g3 grow">
+      <div class="panel"><h2>Where the CNN looked <span class="tag tag-measured">Grad-CAM</span></h2>
+        <div class="seg mb-2 align-self-start ${ok.length > 1 ? '' : 'd-none'}" id="dmPhotoSeg">${ok.map((p, i) => `<button class="${i ? '' : 'on'}" data-v="${i}">Photo ${i + 1}</button>`).join('')}</div>
+        <div class="img-fit grow" id="dmCam"></div>
+        <p class="small muted mb-0 mt-1">Dashed box = strongest attention region — not a trained damage detector.</p></div>
+      <div class="panel"><h2>Assessment summary</h2>
         <dl class="kv">
-          <dt>Damage type</dt><dd>${first.detection.category_label ? App.esc(first.detection.category_label) + ' <span class="tag tag-rule">claimant-reported</span>' : '<span class="muted">Not predicted — no category labels in training data</span>'}</dd>
-          <dt>Severity</dt><dd>${App.sevPill(s.label)} <span class="tag tag-measured">CNN</span></dd>
-          <dt>Model confidence</dt><dd>${App.pct(s.confidence)} <span class="small muted">(calibrated)</span></dd>
-          <dt>Affected component</dt><dd>${first.detection.component ? App.esc(first.detection.component) + ' <span class="tag tag-rule">claimant-reported</span>' : '<span class="muted">Not predicted — see attention region</span>'}</dd>
-          <dt>Recommended route</dt><dd>${App.trackPill(d.route)}</dd>
+          <dt>Damage type</dt><dd>${first.detection.category_label ? App.esc(first.detection.category_label) + ' <span class="tag tag-rule">reported</span>' : '<span class="muted">Not predicted (no labels)</span>'}</dd>
+          <dt>Severity</dt><dd>${App.sevPill(s.label)} <span class="small muted">${s.aggregation} of ${ok.length}${s.conflict ? ' · <span class="warn">photos disagree</span>' : ''}</span></dd>
+          <dt>Component</dt><dd>${first.detection.component ? App.esc(first.detection.component) + ' <span class="tag tag-rule">reported</span>' : '<span class="muted">see attention region</span>'}</dd>
           <dt>Repair estimate</dt><dd>${App.inr(c.estimated_repair_cost)} <span class="tag ${r.claim_sources.estimated_repair_cost === 'entered' ? 'tag-rule' : 'tag-assumption'}">${r.claim_sources.estimated_repair_cost}</span></dd>
-          <dt>Hidden-damage risk</dt><dd>${App.pct(c.hidden_damage_risk)} <span class="tag tag-rule">rule-based</span></dd>
+          <dt>Hidden-damage risk</dt><dd>${App.pct(c.hidden_damage_risk)} <span class="tag tag-rule">rule</span></dd>
         </dl>
-        <div><b>Reason</b><p>${App.esc(r.narratives.manager.why)}</p>
-          <h3>Routing probabilities</h3>${App.probRows(d.probabilities, App.trackColor, App.trackName)}
-          <h3>Expected misrouting cost per track <span class="tag tag-assumption">cost table</span></h3>${Object.entries(d.expected_costs).map(([t, v]) => `<div class="prob-row"><span>${App.trackName(t)}</span><div class="bar"><span style="width:${Math.min(100, v / Math.max(...Object.values(d.expected_costs)) * 100)}%;background:${t === d.model_route ? App.C().blue : App.C().dim}"></span></div><b class="num">${App.inr(v, true)}</b></div>`).join('')}
-        </div>
-      </div>
-    </div>
+        ${d.human_review ? `<h3 class="warn"><i class="bi bi-person-exclamation"></i> Human review required</h3>${d.escalations.map(e => `<div class="esc ${e.severity}"><i class="bi bi-${e.severity === 'red' ? 'shield-exclamation' : 'exclamation-triangle'}"></i>${App.esc(e.text)}</div>`).join('')}` : '<p class="note green">No escalation triggered — still a recommendation; the insurer confirms.</p>'}
+        ${d.model_route !== d.route ? `<p class="note amber">Cost-minimising track was <b>${App.trackName(d.model_route)}</b>; safety rules moved it to <b>${d.route_name}</b>.</p>` : ''}</div>
+      <div class="panel"><h2>Routing decision</h2>
+        <h3 class="mt-0">Routing probabilities</h3>${App.probRows(d.probabilities, App.trackColor, App.trackName)}
+        <h3>Expected cost of each track <span class="tag tag-assumption">cost table</span></h3>${Object.entries(d.expected_costs).map(([t, v]) => `<div class="prob-row"><span>${App.trackName(t)}</span><div class="bar"><span style="width:${Math.min(100, v / maxEc * 100)}%;background:${t === d.model_route ? App.C().blue : App.C().dim}"></span></div><b class="num">${App.inr(v, true)}</b></div>`).join('')}
+        <p class="small muted mt-2 mb-0">The lowest expected cost wins: mistakes are priced, not counted equally.</p></div>
+    </div>`;
+    const cam = i => { const p = ok[i];
+      App.$('#dmCam', resEl).innerHTML = `<div class="img-frame"><img src="${p.gradcam || p.original}" alt="">${p.region ? `<div class="box" style="left:${p.region.x * 100}%;top:${p.region.y * 100}%;width:${p.region.w * 100}%;height:${p.region.h * 100}%"></div>` : ''}<span class="cap">${App.esc(p.name)} → ${p.severity.label} ${App.pct(p.severity.confidence)}</span></div>`; };
+    App.seg(App.$('#dmPhotoSeg', resEl), v => cam(+v)); cam(0);
 
-    <div class="panel">
-      <h2>Per-photo analysis <span class="tag tag-measured">CNN + Grad-CAM</span></h2>
-      <p class="sub">Combined with the <b>${s.aggregation}</b> rule${s.conflict ? ' — <span class="warn">photos disagree strongly</span>' : ''}. Dashed box = strongest Grad-CAM region (attention, not a trained damage detector).</p>
-      ${r.photos.map(p => p.error ? `<p class="down small">${App.esc(p.name)}: ${App.esc(p.error)}</p>` : `
-      <div class="grid g3 mb" style="align-items:start">
-        <div class="img-frame"><img src="${p.original}"><span class="cap">original · ${App.esc(p.name)}</span></div>
-        <div class="img-frame"><img src="${p.gradcam || p.original}">${p.region ? `<div class="box" style="left:${p.region.x * 100}%;top:${p.region.y * 100}%;width:${p.region.w * 100}%;height:${p.region.h * 100}%"></div>` : ''}<span class="cap">Grad-CAM → ${p.severity.label}</span></div>
-        <div>
-          <div>${App.sevPill(p.severity.label)} <b>${App.pct(p.severity.confidence)}</b> <span class="small muted">CNN</span></div>
-          ${App.probRows(p.severity.probs, App.sevColor)}
-          <div class="small muted mt-1">Baseline (colour/edge LR): ${App.sevPill(p.baseline.label)} ${App.pct(p.baseline.confidence)}${p.baseline.label !== p.severity.label ? ' <span class="warn">— disagrees</span>' : ''}</div>
-          <h3>Quality &amp; authenticity</h3>
-          ${p.quality.checks.map(q => `<div class="small"><i class="bi bi-${q.ok ? 'check-circle-fill up' : 'x-circle-fill down'}"></i> ${q.name}: <span class="muted">${App.esc(q.value)}</span></div>`).join('')}
-          <div class="small muted mt-1">Not checked: ${p.quality.not_checked.join('; ')}</div>
-          <button class="btn btn-sm btn-outline-secondary mt-2" data-token="${p.token}" data-act="xai"><i class="bi bi-eye"></i> Explain in XAI Studio</button>
-        </div>
-      </div>`).join('')}
-    </div>
-
-    <div class="panel stake-tabs">
-      <h2>Explanation for each stakeholder</h2>
-      <div class="seg" id="dmStake"><button class="on" data-v="manager">Insurance manager</button><button data-v="assessor">Claims assessor</button><button data-v="customer">Customer</button></div>
-      <div id="dmStakeBody"></div>
-    </div>
-    <div class="panel"><h2>Timing</h2><div class="stage-list">${r.timing.stages.map(x => `${App.esc(x.stage)} ${x.ms} ms`).join(' · ')} · browser round-trip ${wall.toFixed(1)} s</div></div>`;
-    const N = r.narratives;
-    const stake = v => {
-      const b = App.$('#dmStakeBody', out);
-      if (v === 'manager') b.innerHTML = `<h3>Why was the claim routed this way?</h3><p>${App.esc(N.manager.why)}</p><h3>Which factors influenced the decision?</h3><ul>${N.manager.factors.map(x => `<li>${App.esc(x)}</li>`).join('')}</ul><h3>Financial / operational implication</h3><p>${App.esc(N.manager.financial)}</p><h3>Manual intervention?</h3><p>${App.esc(N.manager.manual)}</p>`;
-      if (v === 'assessor') b.innerHTML = `<h3>Components identified</h3><p>${App.esc(N.assessor.components.join(', '))}</p><h3>Predicted severity</h3><p>${App.esc(N.assessor.severity)}</p><h3>Verify physically</h3><ul>${N.assessor.verify.map(x => `<li>${App.esc(x)}</li>`).join('')}</ul><h3>Additional evidence</h3><ul>${N.assessor.evidence.map(x => `<li>${App.esc(x)}</li>`).join('')}</ul><h3>What is uncertain</h3><p>${App.esc(N.assessor.uncertain)}</p>`;
-      if (v === 'customer') b.innerHTML = `<h3>What damage was identified?</h3><p>${App.esc(N.customer.damage)}</p><h3>Why this next step?</h3><p>${App.esc(N.customer.why)}</p><h3>What happens next?</h3><p>${App.esc(N.customer.next)}</p><h3>Claim status</h3><p>${App.esc(N.customer.status)}</p>`;
+    res2.innerHTML = `<div class="grid g2 grow">
+      <div class="panel"><h2>Per-photo analysis <span class="tag tag-measured">CNN</span>
+          <div class="seg ms-auto ${ok.length > 1 ? '' : 'd-none'}" id="dmP2Seg">${ok.map((p, i) => `<button class="${i ? '' : 'on'}" data-v="${i}">Photo ${i + 1}</button>`).join('')}</div></h2>
+        <div id="dmP2" class="grow col"></div></div>
+      <div class="panel"><h2>Explanation for each stakeholder</h2>
+        <div class="seg align-self-start" id="dmStake"><button class="on" data-v="manager">Insurance manager</button><button data-v="assessor">Claims assessor</button><button data-v="customer">Customer</button></div>
+        <div id="dmStakeBody" class="small"></div></div></div>`;
+    const photo = i => { const p = ok[i];
+      App.$('#dmP2', res2).innerHTML = `<div class="grid g2" style="align-items:start"><div class="img-frame thumb-lg"><img src="${p.original}" alt=""><span class="cap">original</span></div>
+        <div>${App.sevPill(p.severity.label)} <b>${App.pct(p.severity.confidence)}</b> <span class="small muted">CNN</span>${App.probRows(p.severity.probs, App.sevColor)}
+          <div class="small muted">Baseline: ${App.sevPill(p.baseline.label)} ${App.pct(p.baseline.confidence)}${p.baseline.label !== p.severity.label ? ' <span class="warn">— disagrees</span>' : ''}</div></div></div>
+        <h3>Quality &amp; authenticity</h3><div class="qgrid">${p.quality.checks.map(q => `<div class="small"><i class="bi bi-${q.ok ? 'check-circle-fill up' : 'x-circle-fill down'}"></i> ${q.name}: <span class="muted">${App.esc(q.value)}</span></div>`).join('')}</div>
+        <div class="small muted mt-1">Not checked: ${p.quality.not_checked.join('; ')}</div>
+        <button class="btn btn-sm btn-outline-secondary mt-2 align-self-start" data-token="${p.token}" data-act="xai"><i class="bi bi-eye"></i> Explain this photo in XAI Studio</button>`;
+      App.$$('[data-act=xai]', res2).forEach(b => b.onclick = () => { App.shared.token = b.dataset.token; if (App.shared.xaiUseToken) App.shared.xaiUseToken(b.dataset.token); else App.show('xai', 2); });
     };
-    App.seg(App.$('#dmStake', out), stake); stake('manager');
-    App.$$('[data-act=xai]', out).forEach(b => b.onclick = () => { App.shared.token = b.dataset.token; App.show('xai'); if (App.shared.xaiUseToken) App.shared.xaiUseToken(b.dataset.token); });
+    App.seg(App.$('#dmP2Seg', res2), v => photo(+v)); photo(0);
+    const N = r.narratives;
+    const li = a => `<ul class="mb-1">${a.map(x => `<li>${App.esc(x)}</li>`).join('')}</ul>`;
+    const stake = v => {
+      const b = App.$('#dmStakeBody', res2);
+      if (v === 'manager') b.innerHTML = `<h3>Why this route?</h3><p class="mb-1">${App.esc(N.manager.why)}</p><h3>Factors</h3>${li(N.manager.factors)}<h3>Financial implication</h3><p class="mb-1">${App.esc(N.manager.financial)}</p><h3>Manual intervention?</h3><p class="mb-0">${App.esc(N.manager.manual)}</p>`;
+      if (v === 'assessor') b.innerHTML = `<h3>Components</h3><p class="mb-1">${App.esc(N.assessor.components.join(', '))}</p><h3>Predicted severity</h3><p class="mb-1">${App.esc(N.assessor.severity)}</p><h3>Verify physically</h3>${li(N.assessor.verify)}<h3>Additional evidence</h3>${li(N.assessor.evidence)}<h3>Uncertain</h3><p class="mb-0">${App.esc(N.assessor.uncertain)}</p>`;
+      if (v === 'customer') b.innerHTML = `<h3>What damage was found?</h3><p class="mb-1">${App.esc(N.customer.damage)}</p><h3>Why this next step?</h3><p class="mb-1">${App.esc(N.customer.why)}</p><h3>What happens next?</h3><p class="mb-1">${App.esc(N.customer.next)}</p><h3>Status</h3><p class="mb-0">${App.esc(N.customer.status)}</p>`;
+    };
+    App.seg(App.$('#dmStake', res2), stake); stake('manager');
   }
 };
 </script>

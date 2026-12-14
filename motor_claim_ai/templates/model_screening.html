@@ -1,54 +1,52 @@
-<p class="lead-x">Three families of models were screened on the same leakage-free split of real damage photos. Models A and B were <b>actually trained and evaluated</b> here; Model C is assessed on requirements only, because it could not be trained on this hardware — no performance numbers are invented for it.</p>
-
-<div class="grid g3 mb">
-  <div class="panel"><h2>Model A · Traditional ML baseline <span class="tag tag-measured">Trained</span></h2>
-    <p class="sub">54 hand-crafted features per photo: HSV colour statistics &amp; histograms, Canny edge density, Sobel gradient strength, edge-direction histogram, pooled HOG, LBP texture, glare/dark share.</p>
-    <p class="small mb-0">Classifiers: <b>Logistic Regression</b>, <b>Random Forest</b>. Cheap, fast, transparent — and expected to be fooled by reflections, dirt and lighting (paper §3.1).</p></div>
-  <div class="panel"><h2>Model B · Deep learning (CNN) <span class="tag tag-measured">Trained</span></h2>
-    <p class="sub">Transfer learning from ImageNet: MobileNetV2, EfficientNet-B0, ResNet-50, ConvNeXt-Tiny. Frozen backbone + multinomial head, temperature-scaled on the validation split.</p>
-    <p class="small mb-0">Capabilities trained here: <b>severity</b> (ordinal 3-class) + image feature extraction. Damage/no-damage and damage category need labels this dataset does not have.</p></div>
-  <div class="panel"><h2>Model C · Advanced vision <span class="tag tag-assumption">Not trained</span></h2>
-    <p class="sub">Vision Transformers and vision-language models (GPT-4o, Qwen-VL, Gemini class) can describe damage in words and reason about context.</p>
-    <p class="small mb-0">INS-MMBench (2024): best model ~78–81% on damage questions, but weakest on insurance judgement of severity. Needs GPU or a paid API, sends claim photos to a third party, and is slower and harder to audit.</p></div>
+<div class="slide" data-sub="Three model families">
+<div class="grid g3">
+  <div class="panel"><h2>A · Traditional ML <span class="tag tag-measured">Trained</span></h2>
+    <p class="small mb-0">54 hand-crafted colour, edge and texture features → <b>Logistic Regression</b>, <b>Random Forest</b>. Cheap and transparent; fooled by reflections and lighting.</p></div>
+  <div class="panel"><h2>B · Deep learning (CNN) <span class="tag tag-measured">Trained</span></h2>
+    <p class="small mb-0">ImageNet transfer learning: MobileNetV2, EfficientNet-B0, ResNet-50, ConvNeXt-Tiny. Predicts <b>severity</b> (minor / moderate / severe).</p></div>
+  <div class="panel"><h2>C · ViT / vision-language <span class="tag tag-assumption">Not trained</span></h2>
+    <p class="small mb-0">Describes damage in words, but needs a GPU or paid API and is harder to audit. No numbers shown — none were measured.</p></div>
+</div>
+<div class="panel grow"><h2>Performance on held-out test photos <span class="tag tag-measured">Measured</span>
+    <div class="seg ms-auto" id="scMetricSeg"><button class="on" data-v="f1_macro">Macro F1</button><button data-v="accuracy">Accuracy</button><button data-v="qwk">QWK</button><button data-v="recall_macro">Recall</button><button data-v="precision_macro">Precision</button></div></h2>
+  <div class="chart-box fill"><canvas id="scBars"></canvas></div></div>
 </div>
 
-<div class="panel mb">
-  <h2>Model comparison <span class="tag tag-measured">Held-out test set</span></h2>
-  <p class="sub" id="scSub">Test set: real photos never seen in training. Selection is done on the <b>validation</b> split; the test split is the unbiased estimate.</p>
+<div class="slide" data-sub="Comparison table">
+<div class="panel">
+  <h2>Model comparison <span class="tag tag-measured">Held-out test set, n = 242</span>
+    <button class="btn btn-sm btn-outline-secondary ms-auto" id="scOpen"><i class="bi bi-upload"></i> Add / replace results</button></h2>
+  <p class="sub" id="scSub">Models are chosen on the <b>validation</b> split; the test split is the unbiased estimate.</p>
   <div class="table-wrap"><table class="tbl" id="scTable"></table></div>
-  <p class="note amber">QWK = quadratic weighted kappa — rewards predictions that are "close" on the ordinal severity scale (minor→moderate is a smaller error than minor→severe). ECE = expected calibration error (lower = confidence matches accuracy). Latency is single-image CPU time.</p>
+  <p class="note">QWK rewards "close" errors on the ordered severity scale. ECE = calibration error (lower = confidence matches accuracy). Latency = one image on CPU.</p>
+</div>
 </div>
 
-<div class="grid g2 mb">
-  <div class="panel"><h2>Performance by model <span class="tag tag-measured">Measured</span></h2>
-    <div class="seg mb-2" id="scMetricSeg"><button class="on" data-v="f1_macro">Macro F1</button><button data-v="accuracy">Accuracy</button><button data-v="qwk">QWK</button><button data-v="recall_macro">Recall</button><button data-v="precision_macro">Precision</button></div>
-    <div class="chart-box"><canvas id="scBars"></canvas></div></div>
-  <div class="panel"><h2>Accuracy vs speed vs size <span class="tag tag-measured">Measured</span></h2>
-    <p class="sub">Bubble size = model file size. Top-left is best.</p>
-    <div class="chart-box"><canvas id="scScatter"></canvas></div></div>
+<div class="slide" data-sub="Inspect a model">
+<div class="panel grow">
+  <h2>Inspect a model <span class="tag tag-measured">test photos</span></h2>
+  <div class="seg mb-2 align-self-start" id="scPick"></div>
+  <div class="grid g2 grow" id="scInspect"></div>
+</div>
 </div>
 
-<div class="panel mb">
-  <h2>Inspect a model</h2>
-  <div class="seg mb-3" id="scPick"></div>
-  <div class="grid g3" id="scInspect"></div>
-</div>
-
-<div class="panel mb">
+<div class="slide" data-sub="Selection scorecard">
+<div class="panel grow">
   <h2>Model selection scorecard <span class="tag tag-assumption">Weights are yours</span></h2>
-  <p class="sub">Performance and speed scores come from measurements; cost, explainability, scalability and feasibility are assumption scores (1–10). A model must first pass a <b>minimum performance gate</b> — a cheap model that cannot read the photos is not a business option. Move the weights or the gate; the recommendation updates live.</p>
-  <div class="grid g-1-2">
+  <p class="sub">Performance and speed are measured; the rest are 1–10 assumption scores. A model must pass the <b>minimum-F1 gate</b> first.</p>
+  <div class="grid g-1-2 grow">
     <div id="scWeights"></div>
-    <div><div class="chart-box tall"><canvas id="scScore"></canvas></div><div class="note blue" id="scWhy"></div></div>
+    <div class="col"><div class="chart-box fill"><canvas id="scScore"></canvas></div><div class="note blue mt-0" id="scWhy"></div></div>
   </div>
 </div>
-
-<div class="panel">
-  <h2>Replace or add evaluation results</h2>
-  <p class="sub">If you train Model C (or retrain A/B elsewhere), paste the results as JSON. They are stored in <code>artifacts/metrics_overrides.json</code> and shown as <span class="tag tag-assumption">User-supplied</span> rows — never mixed silently with measured results.</p>
-  <textarea class="form-control" rows="4" id="scJson" spellcheck="false">{"vit_b16": {"name": "ViT-B/16 (fine-tuned on GPU)", "accuracy": null, "f1_macro": null, "qwk": null, "inference_ms_per_image": null, "model_size_mb": 330, "source": "fill in after training"}}</textarea>
-  <button class="btn btn-sm btn-primary mt-2" id="scSave"><i class="bi bi-upload"></i> Save results</button>
 </div>
+
+<dialog class="dlg" id="scDlg">
+  <h2>Replace or add evaluation results</h2>
+  <p class="sub">Paste results as JSON (e.g. after training Model C). Stored in <code>artifacts/metrics_overrides.json</code> and shown as <span class="tag tag-assumption">User-supplied</span> rows — never mixed silently with measured results.</p>
+  <textarea class="form-control" rows="5" id="scJson" spellcheck="false">{"vit_b16": {"name": "ViT-B/16 (fine-tuned on GPU)", "accuracy": null, "f1_macro": null, "qwk": null, "inference_ms_per_image": null, "model_size_mb": 330, "source": "fill in after training"}}</textarea>
+  <div class="d-flex gap-2 mt-2 justify-content-end"><button class="btn btn-sm btn-outline-secondary" id="scClose">Cancel</button><button class="btn btn-sm btn-primary" id="scSave"><i class="bi bi-upload"></i> Save results</button></div>
+</dialog>
 
 <script>
 SECTIONS.screening = async function (root) {
@@ -64,21 +62,19 @@ SECTIONS.screening = async function (root) {
     { ms: v.inference_ms_per_image, size: v.model_size_mb, compute: 'GPU', xai: 'Low–medium', complexity: 'High' }));
   const suit = r => r.fam === 'A' ? 'Baseline / benchmark' : r.deployed ? 'Recommended for pilot' : 'Candidate';
   const cell = v => v === null || v === undefined ? '<span class="muted">–</span>' : v;
-  App.$('#scTable', root).innerHTML = `<thead><tr><th>Model</th><th>Family</th><th class="num">Accuracy</th><th class="num">Precision</th><th class="num">Recall</th>
-    <th class="num">Macro F1</th><th class="num">Severity QWK</th><th class="num">ECE</th><th class="num">Val F1</th><th class="num">Latency</th><th class="num">Size</th><th>Compute</th><th>Explainability</th><th>Deployment</th><th>Business suitability</th></tr></thead><tbody>` +
+  App.$('#scTable', root).innerHTML = `<thead><tr><th>Model</th><th>Family</th><th class="num">Accuracy</th><th class="num">Macro F1</th><th class="num">QWK</th><th class="num">ECE</th><th class="num">Val F1</th><th class="num">Latency</th><th class="num">Size</th><th>Compute</th><th>Role</th></tr></thead><tbody>` +
     rows.map(r => { const t = r.t.test || {}; return `<tr class="${r.deployed ? 'sel' : ''}"><td><b>${r.name}</b> ${r.deployed ? '<span class="tag tag-measured">deployed</span>' : ''} ${r.tag === 'user' ? '<span class="tag tag-assumption">User-supplied</span>' : ''}</td><td>${r.fam}</td>
-      <td class="num">${cell(t.accuracy != null ? App.pct(t.accuracy, 1) : null)}</td><td class="num">${cell(t.precision_macro != null ? App.num(t.precision_macro) : null)}</td>
-      <td class="num">${cell(t.recall_macro != null ? App.num(t.recall_macro) : null)}</td><td class="num"><b>${cell(t.f1_macro != null ? App.num(t.f1_macro) : null)}</b></td>
+      <td class="num">${cell(t.accuracy != null ? App.pct(t.accuracy, 1) : null)}</td><td class="num"><b>${cell(t.f1_macro != null ? App.num(t.f1_macro) : null)}</b></td>
       <td class="num">${cell(t.qwk != null ? App.num(t.qwk) : null)}</td><td class="num">${cell(t.ece != null ? App.num(t.ece, 3) : null)}</td>
       <td class="num">${cell(r.t.val ? App.num(r.t.val.f1_macro) : null)}</td>
       <td class="num">${cell(r.ms != null ? r.ms.toFixed(0) + ' ms' : null)}</td><td class="num">${cell(r.size != null ? r.size.toFixed(1) + ' MB' : null)}</td>
-      <td>${r.compute}</td><td>${r.xai}</td><td>${r.complexity}</td><td>${suit(r)}</td></tr>`; }).join('') +
-    `<tr><td><b>ViT / Vision-language model</b> <span class="tag tag-assumption">Not trained</span></td><td>C</td><td colspan="8" class="muted">No measured results — not trained here (needs GPU / external API). Add results above when available.</td><td>Large (GB-scale for VLMs)</td><td>GPU / API</td><td>Low–medium (text rationale ≠ faithful)</td><td>High</td><td>Research / assessor assistant</td></tr></tbody>`;
+      <td>${r.compute}</td><td>${suit(r)}</td></tr>`; }).join('') +
+    `<tr><td><b>ViT / vision-language</b> <span class="tag tag-assumption">Not trained</span></td><td>C</td><td colspan="6" class="muted">Not measured — needs a GPU or external API.</td><td class="num">GB-scale</td><td>GPU / API</td><td>Research / assessor aid</td></tr></tbody>`;
   const deployed = rows.find(r => r.deployed);
   if (deployed) {
     const bestTest = rows.filter(r => r.fam === 'B').sort((a, b) => b.t.test.f1_macro - a.t.test.f1_macro)[0];
-    App.$('#scSub', root).innerHTML += ` Deployed: <b>${deployed.name}</b> (best validation macro-F1).` +
-      (bestTest && bestTest.id !== deployed.id ? ` <span class="warn">Lesson: on the test set ${bestTest.name} generalises better (F1 ${App.num(bestTest.t.test.f1_macro)} vs ${App.num(deployed.t.test.f1_macro)}). With only ~240 validation photos, model selection is noisy — confirm with cross-validation or a shadow trial before a pilot; never re-pick on the test set.</span>` : '');
+    App.$('#scSub', root).innerHTML += ` Deployed: <b>${deployed.name}</b> (best validation F1).` +
+      (bestTest && bestTest.id !== deployed.id ? ` <span class="warn">Lesson: on test, ${bestTest.name} does better (${App.num(bestTest.t.test.f1_macro)} vs ${App.num(deployed.t.test.f1_macro)}) — ~240 validation photos make selection noisy; confirm in a shadow trial, never re-pick on test.</span>` : '');
   }
 
   const measured = rows.filter(r => r.t.test && r.t.test.f1_macro != null);
@@ -90,13 +86,6 @@ SECTIONS.screening = async function (root) {
     options: { plugins: { legend: { display: false } }, scales: { y: { min: 0, max: 1 }, x: { grid: { display: false } } } }
   }));
   bars(); App.seg(App.$('#scMetricSeg', root), v => { metric = v; bars(); });
-  App.chart('scScatter', c => ({
-    type: 'bubble', data: { datasets: measured.map(r => ({ label: r.name, data: [{ x: r.ms, y: r.t.test.f1_macro, r: 5 + Math.sqrt(r.size || 1) * 1.6 }],
-      backgroundColor: App.alpha(r.fam === 'A' ? c.muted : c.blue, r.deployed ? .9 : .5), borderColor: r.fam === 'A' ? c.muted : c.blue })) },
-    options: { plugins: { legend: { position: 'right' }, tooltip: { callbacks: { label: x => `${x.dataset.label}: F1 ${x.raw.y.toFixed(3)}, ${x.raw.x.toFixed(0)} ms` } } },
-      scales: { x: { title: { display: true, text: 'Latency per image (ms, CPU)' } }, y: { title: { display: true, text: 'Test macro-F1' } } } }
-  }));
-
   // inspector
   const pick = App.$('#scPick', root);
   pick.innerHTML = measured.map((r, i) => `<button data-v="${r.id}" class="${r.deployed ? 'on' : ''}">${r.name}</button>`).join('');
@@ -110,23 +99,10 @@ SECTIONS.screening = async function (root) {
   const inspect = id => {
     const r = measured.find(x => x.id === id), t = r.t.test;
     const pc = Object.entries(t.per_class).map(([k, v]) => `<tr><td>${App.sevPill(k)}</td><td class="num">${App.num(v.precision)}</td><td class="num">${App.num(v.recall)}</td><td class="num">${App.num(v.f1)}</td><td class="num">${v.support}</td></tr>`).join('');
-    let third = '';
-    if (r.t.reliability_test) third = `<h3>Calibration (reliability) — ECE ${App.num(t.ece, 3)} <span class="muted small">(before scaling ${App.num(r.t.test_uncalibrated.ece, 3)}, T = ${App.num(r.t.temperature)})</span></h3><div class="chart-box short"><canvas id="scRel"></canvas></div>`;
-    else if (r.t.permutation_importance) third = `<h3>Permutation importance (validation, ΔF1)</h3><div class="chart-box short"><canvas id="scPerm"></canvas></div>`;
     App.$('#scInspect', root).innerHTML = `<div><h3>Confusion matrix (test, n=${t.n})</h3>${cmHtml(t.confusion_matrix, ['minor', 'moderate', 'severe'])}</div>
       <div><h3>Per-class performance</h3><table class="tbl"><thead><tr><th>Class</th><th class="num">Prec.</th><th class="num">Recall</th><th class="num">F1</th><th class="num">n</th></tr></thead><tbody>${pc}</tbody></table>
-      <p class="note">Moderate is usually the hardest class — it sits between two others on the scale (the paper's "severity is the weakest link").</p></div><div>${third}</div>`;
-    if (r.t.reliability_test) {
-      const rel = r.t.reliability_test.filter(b => b.count > 0);
-      App.chart('scRel', c => ({ type: 'line', data: { labels: rel.map(b => b.confidence.toFixed(2)), datasets: [
-        { label: 'Accuracy', data: rel.map(b => b.accuracy), borderColor: c.blue, backgroundColor: c.blue, tension: .2 },
-        { label: 'Perfect calibration', data: rel.map(b => b.confidence), borderColor: c.muted, borderDash: [4, 4], pointRadius: 0 }] },
-        options: { scales: { y: { min: 0, max: 1, title: { display: true, text: 'accuracy' } }, x: { title: { display: true, text: 'stated confidence' } } } } }));
-    } else if (r.t.permutation_importance) {
-      const pi = r.t.permutation_importance.slice(0, 8);
-      App.chart('scPerm', c => ({ type: 'bar', data: { labels: pi.map(p => p.feature), datasets: [{ data: pi.map(p => p.mean), backgroundColor: c.teal, borderRadius: 4 }] },
-        options: { indexAxis: 'y', plugins: { legend: { display: false } } } }));
-    }
+      <p class="note">Moderate is the hardest class — it sits between the other two (the paper's "severity is the weakest link").</p>
+      <p class="small muted mt-2 mb-0">Accuracy ${App.pct(t.accuracy, 1)} · macro-F1 ${App.num(t.f1_macro)} · QWK ${App.num(t.qwk)} · ECE ${App.num(t.ece, 3)}</p></div>`;
   };
   App.seg(pick, inspect); inspect(pick.querySelector('.on').dataset.v);
 
@@ -135,7 +111,7 @@ SECTIONS.screening = async function (root) {
   const w = { accuracy: 35, speed: 15, cost: 15, explainability: 15, scalability: 10, feasibility: 10 };
   App.$('#scWeights', root).innerHTML = Object.entries(crit).map(([k, l]) => `<div class="slider-row"><label>${l}</label><output id="scw_${k}">${w[k]}%</output>
     <input type="range" class="form-range" min="0" max="60" value="${w[k]}" data-k="${k}"></div>`).join('') +
-    `<div class="slider-row mt-2" style="border-top:1px solid var(--line);padding-top:10px"><label><b>Gate:</b> minimum test macro-F1 to be eligible</label><output id="scGateO">0.55</output><input type="range" class="form-range" id="scGate" min="0.40" max="0.70" step="0.01" value="0.55"></div>
+    `<div class="slider-row mt-1" style="border-top:1px solid var(--line);padding-top:6px"><label><b>Gate:</b> minimum test macro-F1 to be eligible</label><output id="scGateO">0.55</output><input type="range" class="form-range" id="scGate" min="0.40" max="0.70" step="0.01" value="0.55"></div>
     <div class="seg mt-2" id="scPreset"><button data-v="acc">Accuracy first</button><button data-v="bal" class="on">Balanced</button><button data-v="ops">Ops &amp; trust first</button></div>`;
   const run = App.debounce(async () => {
     const res = await App.post('/api/scorecard', { weights: w, min_f1: +App.$('#scGate', root).value });
@@ -144,7 +120,7 @@ SECTIONS.screening = async function (root) {
       datasets: Object.keys(crit).map((k, i) => ({ label: crit[k].split(' (')[0], stack: 's',
         data: rk.map(o => (o.scores[k] || 0) * w[k] / Object.values(w).reduce((a, b) => a + b, 0)),
         backgroundColor: [c.blue, c.teal, c.green, c.violet, c.amber, c.muted][i] })) },
-      options: { indexAxis: 'y', plugins: { legend: { position: 'bottom' }, tooltip: { mode: 'index' } }, scales: { x: { stacked: true, max: 10, title: { display: true, text: 'Weighted score (0–10)' } }, y: { stacked: true } } } }));
+      options: { indexAxis: 'y', plugins: { legend: { position: 'bottom', labels: { font: { size: 10 } } }, tooltip: { mode: 'index' } }, scales: { x: { stacked: true, max: 10, title: { display: true, text: 'Weighted score (0–10)' } }, y: { stacked: true } } } }));
     App.$('#scWhy', root).innerHTML = `<b>Recommended: ${res.recommended.name}</b> — ${res.explanation}`;
   }, 150);
   App.$('#scGate', root).addEventListener('input', e => { App.$('#scGateO', root).textContent = (+e.target.value).toFixed(2); run(); });
@@ -152,8 +128,10 @@ SECTIONS.screening = async function (root) {
   const presets = { acc: { accuracy: 60, speed: 10, cost: 5, explainability: 5, scalability: 10, feasibility: 10 }, bal: { accuracy: 35, speed: 15, cost: 15, explainability: 15, scalability: 10, feasibility: 10 }, ops: { accuracy: 15, speed: 15, cost: 25, explainability: 25, scalability: 10, feasibility: 10 } };
   App.seg(App.$('#scPreset', root), v => { Object.assign(w, presets[v]); App.$$('#scWeights input[data-k]', root).forEach(i => { i.value = w[i.dataset.k]; App.$('#scw_' + i.dataset.k, root).textContent = w[i.dataset.k] + '%'; }); run(); });
   run();
+  const dlg = App.$('#scDlg', root);
+  App.$('#scOpen', root).onclick = () => dlg.showModal(); App.$('#scClose', root).onclick = () => dlg.close();
   App.$('#scSave', root).onclick = async () => {
-    try { const d = JSON.parse(App.$('#scJson', root).value); await App.post('/api/metrics/override', d); App._metrics = null; App.toast('Saved. Reload the page to see the new rows.'); }
+    try { const d = JSON.parse(App.$('#scJson', root).value); await App.post('/api/metrics/override', d); App._metrics = null; dlg.close(); App.toast('Saved. Reload the page to see the new rows.'); }
     catch (e) { App.toast('Could not save: ' + e.message, true); }
   };
 };

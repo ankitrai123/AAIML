@@ -1,11 +1,9 @@
-<div class="callout mb" style="font-size:15px"><i class="bi bi-shield-check"></i> The AI produces a <b>recommendation</b>. It is not an insurance settlement decision. Every recommendation is logged, can be overridden by a person, and is escalated automatically when any condition below is met.</div>
-
-<div class="grid g5 mb" id="gvCards"></div>
-
-<div class="grid g2 mb">
-  <div class="panel">
-    <h2>Human escalation conditions <span class="tag tag-rule">enforced in decision_engine.py</span></h2>
-    <table class="tbl"><thead><tr><th>Condition</th><th>Trigger</th><th>Action</th></tr></thead><tbody>
+<div class="slide" data-sub="Principles &amp; escalation rules">
+<div class="callout" style="font-size:14px"><i class="bi bi-shield-check"></i> The AI makes a <b>recommendation</b>, not a settlement decision. Every recommendation is logged, can be overridden, and is escalated automatically when a rule below fires.</div>
+<div class="grid g5" id="gvCards"></div>
+<div class="panel grow">
+  <h2>Human escalation conditions <span class="tag tag-rule">enforced in decision_engine.py</span></h2>
+  <table class="tbl"><thead><tr><th>Condition</th><th>Trigger</th><th>Action</th></tr></thead><tbody>
       <tr><td><i class="bi bi-speedometer warn"></i> Low-confidence prediction</td><td>Top routing probability &lt; threshold (default {{ (config.DEFAULT_CONFIDENCE_THRESHOLD*100)|int }}%)</td><td>Assessor; never fast-track</td></tr>
       <tr><td><i class="bi bi-eye-slash warn"></i> Possible hidden structural damage</td><td>Hidden-damage risk ≥ 50% or airbag deployed</td><td>Blocked from fast-track</td></tr>
       <tr><td><i class="bi bi-incognito down"></i> Suspected fraud</td><td>Perceptual-hash match to a past claim photo, or duplicate within the claim</td><td>Special investigations; never fast-track</td></tr>
@@ -13,46 +11,41 @@
       <tr><td><i class="bi bi-cash-stack warn"></i> High-value claim</td><td>Estimated repair ≥ ₹{{ '{:,}'.format(config.HIGH_VALUE_CLAIM_INR) }}</td><td>Human sign-off</td></tr>
       <tr><td><i class="bi bi-shuffle warn"></i> Conflicting model outputs</td><td>Photos of one vehicle differ by &gt; 1.2 on the 0–2 severity scale</td><td>Human review; no automatic total-loss</td></tr>
     </tbody></table>
-  </div>
+</div>
+</div>
+
+<div class="slide" data-sub="Fairness &amp; drift">
+<div class="grid g-2-1 grow">
   <div class="panel">
-    <h2>Bias &amp; fairness monitoring <span class="tag tag-synthetic">replay · CNN + deferral</span></h2>
-    <p class="sub">Do some groups get routed worse? Vehicle age and value can stand in for income; region for geography. Paper gap 12.</p>
-    <div class="seg mb-2" id="gvGroup"><button class="on" data-v="vehicle_age">Vehicle age</button><button data-v="value_band">Value band</button><button data-v="region">Region</button><button data-v="photo_quality">Photo quality</button></div>
-    <div class="chart-box"><canvas id="gvFair"></canvas></div>
+    <h2>Bias &amp; fairness monitoring <span class="tag tag-synthetic">replay · CNN + deferral</span>
+      <div class="seg ms-auto" id="gvGroup"><button class="on" data-v="vehicle_age">Vehicle age</button><button data-v="value_band">Value band</button><button data-v="region">Region</button><button data-v="photo_quality">Photo quality</button></div></h2>
+    <p class="sub">Vehicle age and value can stand in for income; region for geography (paper gap 12).</p>
+    <div class="chart-box fill"><canvas id="gvFair"></canvas></div>
     <p class="note" id="gvFairNote"></p>
   </div>
-</div>
-
-<div class="grid g2 mb">
   <div class="panel">
-    <h2>Model drift monitoring <span class="tag tag-measured">live from audit log</span></h2>
-    <p class="sub">Population Stability Index of predicted severity in production (audit log) vs the held-out test distribution. PSI &gt; 0.2 is a common "investigate" trigger.</p>
-    <div class="grid g2"><div class="chart-box short"><canvas id="gvDrift"></canvas></div><div id="gvPsi"></div></div>
-  </div>
-  <div class="panel">
-    <h2>Controls in this build</h2>
-    <dl class="kv small">
-      <dt>Transparency</dt><dd>Model card data: training split, metrics, temperature, version in every audit record.</dd>
-      <dt>Calibration</dt><dd>Temperature scaling on validation; ECE reported for every model.</dd>
-      <dt>Data privacy</dt><dd>Photos processed locally; no third-party API (Model C would change this). Uploads stored in <code>uploads/</code> only for explanation; delete on retention schedule.</dd>
-      <dt>Security</dt><dd>File-type and size validation, 60 MB request cap, filenames never used as paths.</dd>
-      <dt>Auditability</dt><dd>Append-only JSONL audit log with model version, prediction, confidence, route, explanation method, override.</dd>
-      <dt>Regulation</dt><dd>NAIC model bulletin (US): written AI programme and outcome testing. IRDAI timelines (India). EU AI Act: motor claims not listed as high-risk, but good practice applies.</dd>
-    </dl>
+    <h2>Drift monitoring <span class="tag tag-measured">audit log</span></h2>
+    <p class="sub">PSI of predicted severity, production vs test. PSI &gt; 0.2 = investigate.</p>
+    <div class="chart-box fill"><canvas id="gvDrift"></canvas></div><div id="gvPsi" class="mt-2"></div>
   </div>
 </div>
+</div>
 
-<div class="panel">
-  <h2>Audit log <span class="small muted" id="gvCount"></span> <button class="btn btn-sm btn-outline-secondary ms-auto" id="gvRefresh"><i class="bi bi-arrow-clockwise"></i> Refresh</button></h2>
-  <p class="sub">Every assessment from the Live Demo, Mobile app and Pipeline run is recorded. Select a row to record a human override.</p>
+<div class="slide" data-sub="Audit log &amp; overrides">
+<div class="panel grow">
+  <h2>Audit log <span class="small muted" id="gvCount"></span>
+    <span class="ms-auto d-flex gap-2 align-items-center"><button class="btn btn-sm btn-outline-secondary" id="gvPrev" title="Newer"><i class="bi bi-chevron-left"></i></button><span class="small muted" id="gvPage"></span><button class="btn btn-sm btn-outline-secondary" id="gvNext" title="Older"><i class="bi bi-chevron-right"></i></button>
+    <button class="btn btn-sm btn-outline-secondary" id="gvRefresh"><i class="bi bi-arrow-clockwise"></i> Refresh</button></span></h2>
+  <p class="sub">Every assessment (Live Demo, Mobile app, Pipeline) is recorded. Click a row to record a human override.</p>
   <div class="table-wrap"><table class="tbl" id="gvLog"></table></div>
-  <div class="row g-2 mt-2 align-items-end" id="gvOv" hidden>
-    <div class="col-md-2"><label class="form-label">Claim</label><input class="form-control" id="gvRef" readonly></div>
-    <div class="col-md-2"><label class="form-label">Human decision</label><select class="form-select" id="gvRoute"><option value="fast_track">Fast-track settlement</option><option value="assessor">Assessor visit</option><option value="total_loss">Total-loss review</option></select></div>
-    <div class="col-md-2"><label class="form-label">Reviewer</label><input class="form-control" id="gvWho" value="Claims manager"></div>
-    <div class="col-md-4"><label class="form-label">Reason</label><input class="form-control" id="gvWhy" placeholder="e.g. Inspected: hidden sensor damage behind bumper"></div>
-    <div class="col-md-2"><button class="btn btn-primary w-100" id="gvSave">Record override</button></div>
+  <div class="row g-2 mt-auto pt-2 align-items-end" id="gvOv" hidden>
+    <div class="col-md-2"><label class="form-label">Claim</label><input class="form-control form-control-sm" id="gvRef" readonly></div>
+    <div class="col-md-2"><label class="form-label">Human decision</label><select class="form-select form-select-sm" id="gvRoute"><option value="fast_track">Fast-track settlement</option><option value="assessor">Assessor visit</option><option value="total_loss">Total-loss review</option></select></div>
+    <div class="col-md-2"><label class="form-label">Reviewer</label><input class="form-control form-control-sm" id="gvWho" value="Claims manager"></div>
+    <div class="col-md-4"><label class="form-label">Reason</label><input class="form-control form-control-sm" id="gvWhy" placeholder="e.g. Inspected: hidden sensor damage behind bumper"></div>
+    <div class="col-md-2"><button class="btn btn-primary btn-sm w-100" id="gvSave">Record override</button></div>
   </div>
+</div>
 </div>
 
 <script>
@@ -71,14 +64,21 @@ SECTIONS.governance = async function (root) {
     App.$('#gvFairNote', root).innerHTML = `Largest accuracy gap between groups: <b class="${gap > .05 ? 'warn' : 'up'}">${App.pct(gap, 1)}</b>${gap > .05 ? ' — investigate before deployment.' : '.'} Differences in fast-track share can be legitimate (older cars → more total losses); differences in <i>error</i> rates are the warning sign.`; };
   App.seg(App.$('#gvGroup', root), drawFair); drawFair('vehicle_age');
   const ref = m.audit.class_counts?.test || { minor: 1, moderate: 1, severe: 1 };
-  const loadLog = async () => {
-    const log = await App.get('/api/audit');
+  const PER = 7; let page = 0, log = [];
+  const loadLog = async () => { log = await App.get('/api/audit'); page = 0; drawLog(); drawDrift(); };
+  App.$('#gvPrev', root).onclick = () => { if (page > 0) { page--; drawLog(); } };
+  App.$('#gvNext', root).onclick = () => { if ((page + 1) * PER < log.length) { page++; drawLog(); } };
+  const drawLog = () => {
+    const pages = Math.max(1, Math.ceil(log.length / PER)), rows = log.slice(page * PER, page * PER + PER);
     App.$('#gvCount', root).textContent = `${log.length} records`;
-    App.$('#gvLog', root).innerHTML = `<thead><tr><th>Time</th><th>Claim</th><th>Model version</th><th>Severity</th><th>Model prediction</th><th class="num">Confidence</th><th>Selected route</th><th>Explanation</th><th>Escalations</th><th>Human override</th><th>Status</th></tr></thead><tbody>` +
-      (log.length ? log.map(r => `<tr data-ref="${App.esc(r.claim_ref)}" style="cursor:pointer"><td class="small">${App.esc(r.ts.replace('T', ' '))}</td><td><b>${App.esc(r.claim_ref)}</b></td><td class="small">${App.esc(r.model_version)}</td><td>${App.sevPill(r.severity)}</td><td>${App.trackPill(r.prediction)}</td><td class="num">${App.pct(r.confidence)}</td><td>${App.trackPill(r.route)}</td><td class="small">${App.esc(r.explanation)}</td><td class="small warn">${App.esc((r.escalations || []).join(', ')) || '—'}</td>
-        <td class="small">${r.human_override ? `${App.trackName(r.human_override.route)} by ${App.esc(r.human_override.reviewer)}<br><span class="muted">${App.esc(r.human_override.reason)}</span>` : '—'}</td><td class="small">${App.esc(r.status)}</td></tr>`).join('')
-        : '<tr><td colspan="11"><div class="empty">No assessments yet — run one in the Live Demo or Mobile app.</div></td></tr>') + '</tbody>';
+    App.$('#gvPage', root).textContent = `page ${page + 1} / ${pages}`;
+    App.$('#gvLog', root).innerHTML = `<thead><tr><th>Time</th><th>Claim</th><th>Severity</th><th>Model prediction</th><th class="num">Confidence</th><th>Selected route</th><th>Escalations</th><th>Human override</th><th>Status</th></tr></thead><tbody>` +
+      (rows.length ? rows.map(r => `<tr data-ref="${App.esc(r.claim_ref)}" style="cursor:pointer" title="Model ${App.esc(r.model_version)} · explanation: ${App.esc(r.explanation)}"><td class="small text-nowrap">${App.esc(r.ts.replace('T', ' ').slice(5, 16))}</td><td><b>${App.esc(r.claim_ref)}</b></td><td>${App.sevPill(r.severity)}</td><td>${App.trackPill(r.prediction)}</td><td class="num">${App.pct(r.confidence)}</td><td>${App.trackPill(r.route)}</td><td class="small warn">${App.esc((r.escalations || []).join(', '))}</td>
+        <td class="small">${r.human_override ? `${App.trackName(r.human_override.route)} · ${App.esc(r.human_override.reviewer)}` : '—'}</td><td class="small">${App.esc(r.status)}</td></tr>`).join('')
+        : '<tr><td colspan="9"><div class="empty">No assessments yet — run one in the Live Demo or Mobile app.</div></td></tr>') + '</tbody>';
     App.$$('#gvLog tr[data-ref]', root).forEach(tr => tr.onclick = () => { App.$$('#gvLog tr', root).forEach(x => x.classList.remove('sel')); tr.classList.add('sel'); App.$('#gvOv', root).hidden = false; App.$('#gvRef', root).value = tr.dataset.ref; });
+  };
+  const drawDrift = () => {
     const cnt = { minor: 0, moderate: 0, severe: 0 }; log.forEach(r => cnt[r.severity] = (cnt[r.severity] || 0) + 1);
     const n = log.length, tot = Object.values(ref).reduce((a, b) => a + b, 0);
     const keys = ['minor', 'moderate', 'severe'];
@@ -93,6 +93,6 @@ SECTIONS.governance = async function (root) {
     try { await App.post('/api/audit/override', { claim_ref: App.$('#gvRef', root).value, route: App.$('#gvRoute', root).value, reviewer: App.$('#gvWho', root).value, reason: App.$('#gvWhy', root).value }); App.toast('Override recorded in the audit log'); loadLog(); }
     catch (e) { App.toast(e.message, true); }
   };
-  document.querySelector('.nav-item[data-section=governance]').addEventListener('click', loadLog);
+  App.$$(':scope > .slide', root).forEach(sl => sl.addEventListener('slide:show', loadLog));
 };
 </script>

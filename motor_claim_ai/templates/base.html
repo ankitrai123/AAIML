@@ -37,12 +37,13 @@
   <main class="main">
     <header class="topbar">
       <button class="icon-btn" id="btnSidebar" title="Toggle sidebar (S)"><i class="bi bi-layout-sidebar"></i></button>
-      <div class="crumb"><span class="crumb-act" id="crumbAct"></span><h1 id="crumbTitle"></h1></div>
+      <div class="crumb"><span class="crumb-act" id="crumbAct"></span><h1><span id="crumbTitle"></span><span class="crumb-sub" id="crumbSub"></span></h1></div>
+      <div class="slide-dots" id="slideDots"></div>
       <div class="top-actions">
         <span class="model-chip" id="modelChip" title="Deployed models"><i class="bi bi-cpu"></i> <span>loading…</span></span>
-        <button class="icon-btn" id="btnPrev" title="Previous section (←)"><i class="bi bi-chevron-left"></i></button>
+        <button class="icon-btn" id="btnPrev" title="Previous slide (←)"><i class="bi bi-chevron-left"></i></button>
         <span class="sec-count" id="secCount"></span>
-        <button class="icon-btn" id="btnNext" title="Next section (→)"><i class="bi bi-chevron-right"></i></button>
+        <button class="icon-btn" id="btnNext" title="Next slide (→)"><i class="bi bi-chevron-right"></i></button>
         <button class="icon-btn" id="btnTheme" title="Toggle dark / light (T)"><i class="bi bi-moon-stars"></i></button>
         <button class="btn btn-primary btn-sm present-btn" id="btnPresent" title="Presentation mode (P)"><i class="bi bi-easel"></i> <span>Present</span></button>
       </div>
@@ -66,9 +67,10 @@
 <div class="kbd-help" id="kbdHelp" hidden>
   <div class="card-x">
     <h3>Keyboard shortcuts</h3>
-    <table><tr><td><kbd>→</kbd> / <kbd>PgDn</kbd></td><td>Next section</td></tr>
-      <tr><td><kbd>←</kbd> / <kbd>PgUp</kbd></td><td>Previous section</td></tr>
+    <table><tr><td><kbd>→</kbd> / <kbd>PgDn</kbd></td><td>Next slide</td></tr>
+      <tr><td><kbd>←</kbd> / <kbd>PgUp</kbd></td><td>Previous slide</td></tr>
       <tr><td><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd></td><td>Jump to section</td></tr>
+      <tr><td><kbd>Home</kbd> / <kbd>End</kbd></td><td>First / last slide</td></tr>
       <tr><td><kbd>P</kbd></td><td>Presentation mode on / off</td></tr>
       <tr><td><kbd>Esc</kbd></td><td>Exit presentation mode</td></tr>
       <tr><td><kbd>T</kbd></td><td>Dark / light theme</td></tr>

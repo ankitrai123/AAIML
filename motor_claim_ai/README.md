@@ -144,13 +144,16 @@ python evaluate_pipeline.py   # paper §6.5 replay, stats, fairness, p95 latency
 ## Presenting
 
 Ten sections follow the five acts: business problem → AI solution → live product →
-explainability and trust → business decision.
+explainability and trust → business decision. The sections are split into 34 slides, and each
+slide fits on one laptop screen (1366×768 or larger) without scrolling. The dots in the top bar
+show where you are within a section; a slide can be linked directly, e.g. `/xai#7`.
 
 | Key | Action |
 |---|---|
 | `P` | Presentation mode (full screen, large type, sidebar hidden). Stays full screen between sections. |
-| `→` / `←`, `PgDn` / `PgUp` | Next / previous section (works with a presentation clicker) |
-| `1`–`9`, `0` | Jump to a section |
+| `→` / `←`, `PgDn` / `PgUp` | Next / previous slide (works with a presentation clicker) |
+| `Home` / `End` | First / last slide |
+| `1`–`9`, `0` | Jump to the first slide of a section |
 | `T` | Dark / light theme |
 | `S` | Collapse sidebar |
 | `Esc` | Leave presentation mode |
