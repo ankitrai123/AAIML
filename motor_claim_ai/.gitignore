@@ -4,6 +4,7 @@ uploads/*
 !uploads/.gitkeep
 data/audit_log.jsonl
 artifacts/*.keras
+!artifacts/cnn_resnet50.keras
 artifacts/*.log
 artifacts/metrics_overrides.json
 .pytest_cache/

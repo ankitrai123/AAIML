@@ -2,7 +2,7 @@
 
 Run:  python app.py   (then open http://localhost:5000)
 """
-import json, os, functools, traceback
+import json, os, functools, traceback, threading, time
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
 import numpy as np
 from flask import Flask, render_template, request, jsonify, abort, send_from_directory
@@ -51,6 +51,7 @@ def api(fn):
         try:
             return jsonify(to_json(fn(*a, **k)))
         except ValueError as e:
+            traceback.print_exc()          # show the cause in the server window too
             return jsonify(error=str(e)), 400
         except Exception as e:
             traceback.print_exc()
@@ -351,5 +352,22 @@ def nf(e):
         return jsonify(error="Not found"), 404
     return render_template("base.html", slug="overview"), 404
 
+def warm_up():
+    """Load the models once at start-up so the first assessment is fast, and report any
+    loading problem in the server window instead of on the first click."""
+    try:
+        t = time.time()
+        import numpy as np
+        from models import severity_classifier, claim_routing
+        severity_classifier.predict_cnn(np.full((256, 256, 3), 128, np.uint8))
+        severity_classifier.predict_baseline(np.full((256, 256, 3), 128, np.uint8))
+        claim_routing.predict_proba({})
+        print(f" * Models ready ({time.time() - t:.0f} s) - open http://127.0.0.1:{os.environ.get('PORT', 5000)}", flush=True)
+    except Exception:
+        print(" * MODEL WARM-UP FAILED - the app will open, but assessments will fail. Details:", flush=True)
+        traceback.print_exc()
+
 if __name__ == "__main__":
+    print(" * Loading models (first start can take a minute)...", flush=True)
+    threading.Thread(target=warm_up, daemon=True).start()
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), debug=False, threaded=True)

@@ -49,6 +49,7 @@ SECTIONS.mobile = function (root) {
         ${S.photos.length < 6 ? `<div id="mbAdd" style="cursor:pointer;border:2px dashed #c9d3e3"><span><i class="bi bi-camera" style="font-size:20px"></i><br>Add photo</span></div>` : ''}</div>
       <input type="file" accept="image/*" id="mbFile" multiple hidden>
       ${S.photos.some(p => p.q && !p.q.passed) ? `<div class="m-card mt-2" style="background:#fff7ed;font-size:12px"><b>Please retake:</b> ${S.photos.filter(p => p.q && !p.q.passed).map(p => (p.q.checks || []).filter(c => !c.ok).map(c => c.name).join(', ')).join('; ')}</div>` : ''}
+      ${S.err ? `<div class="m-card mt-2" style="background:#fef2f2;border:1px solid #fecaca;font-size:12px;color:#991b1b"><b>Assessment failed</b><br>${App.esc(S.err)}<br><span style="color:#6b7280">Details are in the server window.</span></div>` : ''}
       <button class="m-btn ghost" id="mbSamples"><i class="bi bi-images"></i> Use sample photos</button>
       <button class="m-btn" id="mbAssess" ${S.photos.length ? '' : 'disabled'}>Assess my damage</button></div>`,
     () => `${sbar}${head('Assessing your claim')}${prog(3)}<div class="m-body"><div class="m-card text-center"><div class="spinner-x" style="width:42px;height:42px;border-width:4px;margin:10px auto"></div>
@@ -100,13 +101,13 @@ SECTIONS.mobile = function (root) {
     if (as) as.onclick = assess;
   }
   async function assess() {
-    go(3);
+    S.err = null; go(3);
     const fd = new FormData();
     S.photos.forEach(p => p.kind === 'file' ? fd.append('photos', p.file, p.file.name) : fd.append('samples', p.name));
     fd.append('vehicle_market_value', 500000); fd.append('vehicle_age', 4); fd.append('vehicle_drivable', S.drive || 1); fd.append('airbag_deployed', S.air || 0);
     let i = 0; const tick = setInterval(() => { const li = App.$$('#mbProg li', scr); if (i < li.length) { li[i].className = 'run'; if (i) { li[i - 1].className = 'done'; li[i - 1].querySelector('i').className = 'bi bi-check-circle-fill'; } i++; } }, 450);
     try { const r = await App.post('/api/assess', fd); await new Promise(res => setTimeout(res, 1200)); clearInterval(tick); if (!r.ok) throw new Error(r.error); S.result = r; go(4); }
-    catch (e) { clearInterval(tick); App.toast(e.message, true); go(2); }
+    catch (e) { clearInterval(tick); S.err = e.message || 'Unknown error'; App.toast(S.err, true); go(2); }
   }
     // scale the 360×740 phone to the slide height (keeps its exact layout)
   const fitEl = App.$('#mbFit', root), phone = App.$('#mbPhone', root);

@@ -13,7 +13,7 @@ TRACKS = ["fast_track", "assessor", "total_loss"]
 TRACK_NAMES = {"fast_track": "Fast-track settlement", "assessor": "Assessor visit",
                "total_loss": "Total-loss review"}
 
-DEPLOYED_IMAGE_MODEL = "auto"          # "auto" = best test macro-F1 among trained CNNs
+DEPLOYED_IMAGE_MODEL = "auto"          # "auto" = best VALIDATION macro-F1 among trained CNNs (never chosen on test)
 DEPLOYED_ROUTING_MODEL = "xgboost"
 MODEL_VERSION = "severity-cnn 1.0 / routing-xgb 1.0"
 
