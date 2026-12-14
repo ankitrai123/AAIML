@@ -1,11 +1,14 @@
-/* Core shell: section routing, theme, presentation mode, charts, API helpers. */
+/* Core shell: slide navigation, theme, presentation mode, charts, API helpers.
+   Each section holds one or more <div class="slide" data-sub="..."> blocks; every slide
+   fits one screen. Prev / next and the arrow keys step through slides. */
 (function () {
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const sections = $$('.section').map(s => s.id.replace('sec-', ''));
   const inited = {};
   const charts = {};          // id -> {builder, chart}
-  let current = null;
+  let deck = [];              // [{slug, i, el, sub}]
+  let pos = 0;
 
   const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
   const C = () => ({
@@ -22,18 +25,19 @@
   function applyChartDefaults() {
     const c = C();
     Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
-    Chart.defaults.font.size = document.body.classList.contains('present') ? 13 : 11.5;
+    Chart.defaults.font.size = document.body.classList.contains('present') ? 12.5 : 11;
     Chart.defaults.color = c.muted;
     Chart.defaults.borderColor = c.grid;
     Chart.defaults.plugins.legend.labels.boxWidth = 10;
     Chart.defaults.plugins.legend.labels.boxHeight = 10;
+    Chart.defaults.plugins.legend.labels.padding = 8;
     Chart.defaults.plugins.tooltip.backgroundColor = c.panel;
     Chart.defaults.plugins.tooltip.titleColor = c.text;
     Chart.defaults.plugins.tooltip.bodyColor = c.text;
     Chart.defaults.plugins.tooltip.borderColor = c.line;
     Chart.defaults.plugins.tooltip.borderWidth = 1;
     Chart.defaults.plugins.tooltip.padding = 10;
-    Chart.defaults.animation.duration = 450;
+    Chart.defaults.animation.duration = 400;
     Chart.defaults.maintainAspectRatio = false;
   }
 
@@ -90,7 +94,16 @@
     _samples: null,
     samples() { if (!App._samples) App._samples = App.get('/api/samples'); return App._samples; },
     debounce(fn, ms = 250) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; },
-    show: (s) => show(s),
+    show: (slug, i = 0) => go(deck.findIndex(d => d.slug === slug && d.i === i)),
+    slideTo: (slug, i) => App.show(slug, i),
+    slideCount: () => deck.length,
+    /* run fn the first time slide el is shown (lazy init per slide) */
+    onSlide(el, fn) {
+      let done = false;
+      const run = () => { if (done) return; done = true; try { fn(); } catch (e) { console.error(e); } };
+      el.addEventListener('slide:show', run);
+      if (el.classList.contains('on')) run();
+    },
     help(on) { $('#kbdHelp').hidden = !on; },
     seg(el, onChange) {   // segmented control helper
       el.addEventListener('click', e => {
@@ -109,27 +122,52 @@
     trackPill: t => `<span class="pill tr-${t}">${App.trackName(t)}</span>`,
   };
 
-  function show(slug, push = true) {
-    if (!sections.includes(slug)) slug = 'overview';
-    current = slug;
-    $$('.section').forEach(s => { s.hidden = s.id !== 'sec-' + slug; });
-    const sec = $('#sec-' + slug);
+  function buildDeck() {
+    deck = [];
+    $$('.section').forEach(sec => {
+      let slides = $$(':scope > .slide', sec);
+      if (!slides.length) {   // a section without slide markup is one slide
+        const w = document.createElement('div'); w.className = 'slide';
+        while (sec.firstChild) w.appendChild(sec.firstChild);
+        sec.appendChild(w); slides = [w];
+      }
+      slides.forEach((el, i) => deck.push({ slug: sec.id.replace('sec-', ''), i, el, sub: el.dataset.sub || '' }));
+    });
+  }
+
+  function go(p, push = true) {
+    if (p < 0 || p >= deck.length || isNaN(p)) p = 0;
+    pos = p;
+    const d = deck[p], sec = $('#sec-' + d.slug);
+    $$('.section').forEach(s => { s.hidden = s !== sec; });
+    $$('.slide', sec).forEach(s => s.classList.toggle('on', s === d.el));
+    const own = deck.filter(x => x.slug === d.slug);
     $('#crumbTitle').textContent = sec.dataset.title;
+    $('#crumbSub').textContent = own.length > 1 ? d.sub || `Part ${d.i + 1}` : d.sub;
     $('#crumbAct').textContent = sec.dataset.act;
-    $$('.nav-item').forEach(a => a.classList.toggle('active', a.dataset.section === slug));
-    const i = sections.indexOf(slug);
-    $('#secCount').textContent = `${i + 1} / ${sections.length}`;
-    $('#pbLabel').textContent = `${i + 1}/${sections.length} · ${sec.dataset.title}`;
+    $('#slideDots').innerHTML = own.length > 1 ? own.map(x => `<button class="${x.i === d.i ? 'on' : ''}" data-i="${x.i}" title="${App.esc(x.sub)}"></button>`).join('') : '';
+    $$('.nav-item').forEach(a => a.classList.toggle('active', a.dataset.section === d.slug));
+    $('#secCount').textContent = `${p + 1} / ${deck.length}`;
+    $('#pbLabel').textContent = `${p + 1}/${deck.length} · ${sec.dataset.title}${d.sub ? ' · ' + d.sub : ''}`;
     document.title = sec.dataset.title + ' · The Ninety-Second Claim';
-    if (push) history.pushState({ slug }, '', slug === 'overview' ? '/' : '/' + slug);
-    window.scrollTo({ top: 0 });
-    if (!inited[slug] && window.SECTIONS && SECTIONS[slug]) {
-      inited[slug] = true;
-      try { SECTIONS[slug](sec); } catch (e) { console.error(e); App.toast('Section failed to load: ' + e.message, true); }
+    if (push) history.pushState({ p }, '', (d.slug === 'overview' ? '/' : '/' + d.slug) + (d.i ? '#' + (d.i + 1) : ''));
+    if (!inited[d.slug] && window.SECTIONS && SECTIONS[d.slug]) {
+      inited[d.slug] = true;
+      try { Promise.resolve(SECTIONS[d.slug](sec)).catch(e => { console.error(e); App.toast('Section failed to load: ' + e.message, true); }); }
+      catch (e) { console.error(e); App.toast('Section failed to load: ' + e.message, true); }
     }
+    d.el.dispatchEvent(new CustomEvent('slide:show'));
+    requestAnimationFrame(() => $$('canvas', d.el).forEach(c => { const ch = Chart.getChart(c); if (ch) ch.resize(); }));
     $('#app').classList.remove('mobile-open');
   }
-  const step = d => show(sections[Math.min(sections.length - 1, Math.max(0, sections.indexOf(current) + d))]);
+  const step = n => go(Math.min(deck.length - 1, Math.max(0, pos + n)));
+  const fromUrl = () => {
+    const slug = location.pathname.replace(/^\/+|\/+$/g, '') || 'overview';
+    const i = Math.max(0, (parseInt(location.hash.slice(1), 10) || 1) - 1);
+    let p = deck.findIndex(d => d.slug === slug && d.i === i);
+    if (p < 0) p = Math.max(0, deck.findIndex(d => d.slug === slug));
+    return p;
+  };
 
   function setTheme(t) {
     document.documentElement.dataset.theme = t;
@@ -150,7 +188,9 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     applyChartDefaults();
-    $$('.nav-item').forEach(a => a.addEventListener('click', e => { e.preventDefault(); show(a.dataset.section); }));
+    buildDeck();
+    $$('.nav-item').forEach(a => a.addEventListener('click', e => { e.preventDefault(); App.show(a.dataset.section); }));
+    $('#slideDots').addEventListener('click', e => { const b = e.target.closest('button'); if (b) App.show(deck[pos].slug, +b.dataset.i); });
     $('#btnPrev').onclick = $('#pbPrev').onclick = () => step(-1);
     $('#btnNext').onclick = $('#pbNext').onclick = () => step(1);
     $('#btnTheme').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
@@ -163,22 +203,24 @@
     document.addEventListener('fullscreenchange', () => {
       if (!document.fullscreenElement && document.body.classList.contains('present')) present(false);
     });
-    window.addEventListener('popstate', e => show((e.state && e.state.slug) || location.pathname.slice(1) || 'overview', false));
+    window.addEventListener('popstate', () => go(fromUrl(), false));
     document.addEventListener('keydown', e => {
-      if (e.target.closest('input,textarea,select,[contenteditable]') || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.target.closest('input,textarea,select,[contenteditable],dialog') || e.ctrlKey || e.metaKey || e.altKey) return;
       const k = e.key;
       if (k === 'ArrowRight' || k === 'PageDown') { step(1); e.preventDefault(); }
       else if (k === 'ArrowLeft' || k === 'PageUp') { step(-1); e.preventDefault(); }
+      else if (k === 'Home') go(0);
+      else if (k === 'End') go(deck.length - 1);
       else if (k === 'p' || k === 'P') present();
       else if (k === 'Escape') { if (!$('#kbdHelp').hidden) App.help(false); else present(false); }
       else if (k === 't' || k === 'T') $('#btnTheme').click();
       else if (k === 's' || k === 'S') $('#btnSidebar').click();
       else if (k === '?') App.help($('#kbdHelp').hidden);
-      else if (/^[0-9]$/.test(k)) { const i = k === '0' ? 9 : +k - 1; if (sections[i]) show(sections[i]); }
+      else if (/^[0-9]$/.test(k)) { const i = k === '0' ? 9 : +k - 1; if (sections[i]) App.show(sections[i]); }
     });
     setTheme(document.documentElement.dataset.theme || 'dark');
-    show(window.INITIAL_SECTION || 'overview', false);
-    history.replaceState({ slug: current }, '', location.pathname);
+    go(fromUrl(), false);
+    history.replaceState({ p: pos }, '', location.pathname + location.hash);
     App.metrics().then(m => {
       $('#modelChip span').textContent = `Image: ${m.deployed_cnn || 'demo mode'} · Routing: XGBoost`;
     }).catch(() => { $('#modelChip span').textContent = 'metrics unavailable'; });

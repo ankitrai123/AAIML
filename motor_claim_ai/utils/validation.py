@@ -17,7 +17,7 @@ def _hash_index():
     global _index
     if _index is None:
         p = config.ARTIFACTS / "phash_index.json"
-        _index = [(imagehash.hex_to_hash(h), ref) for h, ref in json.loads(p.read_text())] if p.exists() else []
+        _index = [(imagehash.hex_to_hash(h), ref) for h, ref in json.loads(p.read_text(encoding="utf-8"))] if p.exists() else []
     return _index
 
 def phash(bgr):

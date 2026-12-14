@@ -1,15 +1,15 @@
-<p class="lead-x">Thirteen stages from the claimant's phone to the final claim decision. Click a stage to see what it does, what it consumes and produces, which model runs, why it matters and how it can fail. Then run a real claim through it.</p>
-
-<div class="panel mb">
+<div class="slide" data-sub="13 stages — click one">
+<div class="panel">
   <div class="d-flex flex-wrap gap-3 small mb-2"><span><span class="pill" style="background:var(--violet-s);color:var(--violet)">■</span> Data / customer</span><span><span class="pill" style="background:var(--blue-s);color:var(--blue)">■</span> AI prediction stage</span>
     <span><span class="pill" style="background:var(--green-s);color:var(--green)">■</span> Business decision stage</span><span><span class="pill" style="background:var(--amber-s);color:var(--amber)">■</span> Human in the loop</span>
     <button class="btn btn-sm btn-primary ms-auto" id="ppRun"><i class="bi bi-play-fill"></i> Run a sample claim through the pipeline</button></div>
   <div class="d-flex small muted mb-1"><div style="flex:2">Input</div><div style="flex:7;border-left:2px dashed var(--blue);padding-left:6px">AI prediction stages (models output probabilities — they do not decide)</div><div style="flex:4;border-left:2px dashed var(--green);padding-left:6px">Business decision stages (rules, thresholds, people)</div></div>
   <div class="pipe" id="ppNodes"></div>
 </div>
-<div class="grid g-2-1">
+<div class="grid g-2-1 grow">
   <div class="panel" id="ppDetail"></div>
-  <div class="panel"><h2>Live run</h2><div id="ppLive" class="small"><div class="empty">Press <b>Run a sample claim</b> to see real outputs at each stage.</div></div></div>
+  <div class="panel"><h2>Live run</h2><div id="ppLive" class="small"><div class="empty">Press <b>Run a sample claim</b>, then click any stage to see its real output.</div></div></div>
+</div>
 </div>
 
 <script>
@@ -63,8 +63,10 @@ SECTIONS.pipeline = function (root) {
     try {
       live = await App.post('/api/assess', fd);
       for (let i = 0; i < N.length; i++) { await new Promise(r => setTimeout(r, 140)); App.$$('.pnode', nodes)[i].style.opacity = 1; }
-      App.$('#ppLive', root).innerHTML = `<div class="mb-2">Claim ${live.claim_ref} → ${App.trackPill(live.decision.route)} in <b>${(live.timing.total_ms / 1000).toFixed(2)} s</b></div>` +
-        N.map((n, i) => `<div class="mb-1"><b>${i + 1}. ${n[2]}</b><br><span class="muted">${liveFor(i)}</span></div>`).join('');
+      App.$('#ppLive', root).innerHTML = `<div class="mb-2">Claim <b>${live.claim_ref}</b> → ${App.trackPill(live.decision.route)} in <b>${(live.timing.total_ms / 1000).toFixed(2)} s</b></div>
+        <dl class="kv"><dt>Photos</dt><dd>${live.photos.length} (severe + moderate samples)</dd><dt>Severity</dt><dd>${App.sevPill(live.severity.label)} score ${live.severity.score.toFixed(2)}</dd>
+        <dt>Confidence</dt><dd>${App.pct(live.decision.confidence)} vs threshold ${App.pct(live.decision.threshold)}</dd><dt>Escalations</dt><dd>${live.decision.escalations.length ? live.decision.escalations.map(e => e.code).join(', ') : 'none'}</dd></dl>
+        <p class="note blue">Click any stage above: its panel now shows this claim's real output.</p>`;
       detail(12);
     } catch (e) { App.$('#ppLive', root).innerHTML = `<div class="down">${App.esc(e.message)}</div>`; App.$$('.pnode', nodes).forEach(x => x.style.opacity = 1); }
   };

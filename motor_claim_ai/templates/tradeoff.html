@@ -1,28 +1,31 @@
-<p class="lead-x">The best solution is not necessarily the most complex model. Compare four ways of running triage across technical and business dimensions — change the weights or the scores and watch the recommendation move.</p>
-
-<div class="panel mb">
-  <h2>A · Weighted decision matrix <span class="tag tag-assumption">Scores 1–10 are editable assumptions</span></h2>
-  <p class="sub">Measured evidence behind the scores: baseline test macro-F1 <b id="toF1a">–</b>, deployed CNN <b id="toF1b">–</b>; CNN with deferral routes <b id="toAuto">–</b> of claims automatically. Click any score to edit it.</p>
-  <div class="grid g-1-2">
+<div class="slide" data-sub="Weighted decision matrix">
+<div class="panel grow">
+  <h2>Weighted decision matrix <span class="tag tag-assumption">scores 1–10 are editable assumptions — click to edit</span></h2>
+  <p class="sub">Evidence behind the scores: baseline test macro-F1 <b id="toF1a">–</b>, deployed CNN <b id="toF1b">–</b>; CNN with deferral decides <b id="toAuto">–</b> of claims automatically.</p>
+  <div class="grid g-1-2 grow">
     <div id="toWeights"></div>
-    <div class="table-wrap"><table class="tbl" id="toMatrix"></table></div>
+    <div class="col"><div class="table-wrap"><table class="tbl" id="toMatrix"></table></div><div class="note blue mt-0" id="toWhy"></div></div>
   </div>
-  <div class="note blue" id="toWhy"></div>
+</div>
 </div>
 
-<div class="grid g2 mb">
-  <div class="panel"><h2>B · Radar comparison</h2><div class="chart-box tall"><canvas id="toRadar"></canvas></div></div>
-  <div class="panel"><h2>C · Cost vs performance <span class="tag tag-measured">F1 measured</span> <span class="tag tag-assumption">cost estimated</span></h2>
-    <p class="sub">Annual cost = build cost (by family) + compute (measured latency × claims × 4 photos × ₹/CPU-s). Model C and manual are assumptions.</p>
+<div class="slide" data-sub="Radar · cost vs performance">
+<div class="grid g2 grow">
+  <div class="panel"><h2>Radar comparison <span class="tag tag-assumption">matrix scores</span></h2><div class="chart-box fill"><canvas id="toRadar"></canvas></div></div>
+  <div class="panel"><h2>Cost vs performance <span class="tag tag-measured">F1 measured</span> <span class="tag tag-assumption">cost estimated</span></h2>
+    <p class="sub">Annual cost = build cost + compute (measured latency × claims × 4 photos).</p>
     <div class="slider-row"><label>Claims per year</label><output id="toVolO">1,20,000</output><input type="range" class="form-range" id="toVol" min="10000" max="1000000" step="10000" value="120000"></div>
-    <div class="chart-box"><canvas id="toCost"></canvas></div></div>
+    <div class="chart-box fill"><canvas id="toCost"></canvas></div></div>
+</div>
 </div>
 
-<div class="panel">
-  <h2>D · Risk vs automation matrix</h2>
-  <p class="sub">Which claims are suitable for automation, and which need human verification. Rows: financial / safety risk of a wrong decision. Columns: how certain the model is. Share of replayed claims in each cell shown where measurable.</p>
-  <div class="ram" id="toRam"></div>
-  <p class="note amber">Automation is earned cell by cell: start in the green corner (low risk, high certainty), expand only when shadow-mode evidence supports it.</p>
+<div class="slide" data-sub="Risk vs automation">
+<div class="panel grow">
+  <h2>Risk vs automation matrix</h2>
+  <p class="sub">Rows: financial / safety risk of a wrong decision. Columns: how certain the model is.</p>
+  <div class="ram grow" id="toRam"></div>
+  <p class="note amber">Automation is earned cell by cell: start in the green corner, expand only when shadow-mode evidence supports it.</p>
+</div>
 </div>
 
 <script>
@@ -39,9 +42,10 @@ SECTIONS.tradeoff = async function (root) {
   const w = { accuracy: 30, speed: 20, cost: 15, explainability: 15, scalability: 10, feasibility: 10 };
   App.$('#toWeights', root).innerHTML = wKeys.map(k => `<div class="slider-row"><label>${dims[k]}</label><output id="tow_${k}">${w[k]}%</output><input type="range" class="form-range" min="0" max="60" value="${w[k]}" data-k="${k}"></div>`).join('') +
     `<div class="slider-row"><label><b>Gate:</b> minimum prediction-performance score</label><output id="toGateO">5</output><input type="range" class="form-range" id="toGate" min="1" max="9" value="5"></div>` +
-    '<p class="small muted">Weights apply to the six decision criteria; the other rows are shown for discussion and the radar chart. An option below the gate cannot be recommended however cheap it is: the same rule as the model scorecard (the colour/edge baseline reaches only F1 ≈ 0.51 on real photos).</p>';
+    '<p class="small muted mb-0">An option below the gate cannot be recommended however cheap it is — the same rule as the model scorecard (the baseline reaches only F1 ≈ 0.51).</p>';
   let gate = 5;
   const names = Object.keys(P);
+  const shown = ['accuracy', 'speed', 'cost', 'explainability', 'scalability', 'feasibility', 'human', 'hidden_risk'];
   const draw = () => {
     const tw = wKeys.reduce((a, k) => a + w[k], 0) || 1;
     const score = n => wKeys.reduce((a, k) => a + P[n][k] * w[k], 0) / tw;
@@ -50,14 +54,14 @@ SECTIONS.tradeoff = async function (root) {
     const best = ok(ranked[0]) ? ranked[0] : null;
     const rawTop = names.slice().sort((a, b) => score(b) - score(a))[0];
     App.$('#toMatrix', root).innerHTML = `<thead><tr><th>Dimension</th>${names.map(n => `<th class="num ${n === best ? 'info' : ''}">${n}${ok(n) ? '' : '<br><span class="small muted">below gate</span>'}</th>`).join('')}</tr></thead><tbody>` +
-      Object.entries(dims).map(([k, l]) => `<tr><td>${l} ${wKeys.includes(k) ? `<span class="small muted">(${w[k]}%)</span>` : ''}</td>${names.map(n => `<td class="num" contenteditable="true" data-n="${n}" data-k="${k}" style="color:${P[n][k] >= 7 ? 'var(--green)' : P[n][k] <= 4 ? 'var(--red)' : 'var(--text)'}">${P[n][k]}</td>`).join('')}</tr>`).join('') +
+      shown.map(k => [k, dims[k]]).map(([k, l]) => `<tr><td>${l} ${wKeys.includes(k) ? `<span class="small muted">(${w[k]}%)</span>` : ''}</td>${names.map(n => `<td class="num" contenteditable="true" data-n="${n}" data-k="${k}" style="color:${P[n][k] >= 7 ? 'var(--green)' : P[n][k] <= 4 ? 'var(--red)' : 'var(--text)'}">${P[n][k]}</td>`).join('')}</tr>`).join('') +
       `<tr><td><b>Weighted score</b></td>${names.map(n => `<td class="num"><b class="${n === best ? 'info' : ''}">${score(n).toFixed(2)}</b></td>`).join('')}</tr><tr><td><b>Rank</b></td>${names.map(n => `<td class="num">${ok(n) ? ranked.indexOf(n) + 1 : '–'}</td>`).join('')}</tr></tbody>`;
     App.$$('[contenteditable]', root).forEach(td => td.addEventListener('blur', () => { const v = Math.max(1, Math.min(10, parseFloat(td.textContent) || 1)); P[td.dataset.n][td.dataset.k] = v; draw(); }));
     const topAcc = names.slice().sort((a, b) => P[b].accuracy - P[a].accuracy)[0];
     App.$('#toWhy', root).innerHTML = !best ? `<b>No option passes the performance gate of ${gate}.</b> Lower the gate or revise the scores.` :
       `<b>Recommended under these weights: ${best}</b> (${score(best).toFixed(2)}/10). ` +
-      (rawTop !== best ? `${rawTop} has a higher weighted score (${score(rawTop).toFixed(2)}) but fails the performance gate: cheap and fast does not help if the photos are misread. ` : '') +
-      (topAcc !== best ? `${topAcc} scores highest on prediction performance alone but loses on the other weighted criteria — complexity and accuracy are not the whole business case.` : `It also leads on prediction performance.`);
+      (rawTop !== best ? `${rawTop} scores higher (${score(rawTop).toFixed(2)}) but fails the performance gate. ` : '') +
+      (topAcc !== best ? `${topAcc} leads on prediction performance alone but loses on the other criteria.` : `It also leads on prediction performance.`);
     const cols = c => [c.dim, c.teal, c.violet, c.blue];
     App.chart('toRadar', c => ({ type: 'radar', data: { labels: Object.values(dims).map(x => x.split(' (')[0]), datasets: names.map((n, i) => ({ label: n, data: Object.keys(dims).map(k => P[n][k]),
       borderColor: cols(c)[i], backgroundColor: App.alpha(cols(c)[i], n === best ? .18 : .04), borderWidth: n === best ? 2.5 : 1.5, pointRadius: 2 })) },

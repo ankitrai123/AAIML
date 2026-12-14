@@ -92,12 +92,32 @@ The replay results come from `training/evaluate_pipeline.py`: synthetic test cla
 
 ## Install and run
 
+Needs **Python 3.12 or 3.13** (64-bit).
+
+macOS / Linux:
+
 ```bash
 cd motor_claim_ai
-python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python app.py                                          # open http://localhost:5000
 ```
+
+Windows (Command Prompt, from the `motor_claim_ai` folder):
+
+```bat
+py -3.12 -m venv .venv
+.venv\Scripts\activate
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+python app.py
+```
+
+`py --list` shows the Python versions installed; if 3.12 or 3.13 is missing, install it from
+python.org (tick "Add python.exe to PATH"). After the first setup, only
+`.venv\Scripts\activate` and `python app.py` are needed. In PowerShell, activate with
+`.venv\Scripts\Activate.ps1` (if scripts are blocked, run
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once).
 
 On first start the app downloads the frozen ImageNet backbone weights from Keras (one time,
 about 20–100 MB) and attaches the trained severity head from `artifacts/cnn_head_*.npz`.
@@ -124,13 +144,16 @@ python evaluate_pipeline.py   # paper §6.5 replay, stats, fairness, p95 latency
 ## Presenting
 
 Ten sections follow the five acts: business problem → AI solution → live product →
-explainability and trust → business decision.
+explainability and trust → business decision. The sections are split into 34 slides, and each
+slide fits on one laptop screen (1366×768 or larger) without scrolling. The dots in the top bar
+show where you are within a section; a slide can be linked directly, e.g. `/xai#7`.
 
 | Key | Action |
 |---|---|
 | `P` | Presentation mode (full screen, large type, sidebar hidden). Stays full screen between sections. |
-| `→` / `←`, `PgDn` / `PgUp` | Next / previous section (works with a presentation clicker) |
-| `1`–`9`, `0` | Jump to a section |
+| `→` / `←`, `PgDn` / `PgUp` | Next / previous slide (works with a presentation clicker) |
+| `Home` / `End` | First / last slide |
+| `1`–`9`, `0` | Jump to the first slide of a section |
 | `T` | Dark / light theme |
 | `S` | Collapse sidebar |
 | `Esc` | Leave presentation mode |

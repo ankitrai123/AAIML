@@ -1,15 +1,12 @@
-<p class="lead-x">The claimant's side of the same pipeline. Every screen is live: photos are quality-checked as they are added, and the assessment calls the same models as the Live Demo. The policy and vehicle shown are fictitious demo data.</p>
-
-<div class="phone-stage">
-  <div class="phone"><div class="screen" id="mbScreen"></div></div>
-  <div class="phone-notes">
-    <div class="panel">
-      <h2>Customer journey</h2>
-      <p class="sub">Click a step to jump; the phone stays interactive.</p>
-      <div id="mbSteps"></div>
-    </div>
+<div class="slide" data-sub="Claimant app — live">
+<div class="phone-stage grow">
+  <div class="phone-fit" id="mbFit"><div class="phone" id="mbPhone"><div class="screen" id="mbScreen"></div></div></div>
+  <div class="phone-notes col">
+    <p class="lead-x">The claimant's side of the same pipeline: every screen is live and calls the same models. Policy and vehicle are fictitious.</p>
+    <div class="panel"><h2>Customer journey</h2><p class="sub">Click a step to jump; the phone stays interactive.</p><div id="mbSteps"></div></div>
     <div class="panel" id="mbBehind"><h2>Behind the screen</h2><div id="mbBehindBody" class="small"></div></div>
   </div>
+</div>
 </div>
 
 <script>
@@ -111,6 +108,10 @@ SECTIONS.mobile = function (root) {
     try { const r = await App.post('/api/assess', fd); await new Promise(res => setTimeout(res, 1200)); clearInterval(tick); if (!r.ok) throw new Error(r.error); S.result = r; go(4); }
     catch (e) { clearInterval(tick); App.toast(e.message, true); go(2); }
   }
+    // scale the 360×740 phone to the slide height (keeps its exact layout)
+  const fitEl = App.$('#mbFit', root), phone = App.$('#mbPhone', root);
+  const fitPhone = () => { const h = fitEl.clientHeight; if (!h) return; const k = Math.min(1, h / 740); phone.style.transform = `scale(${k})`; fitEl.style.width = (360 * k) + 'px'; };
+  new ResizeObserver(fitPhone).observe(fitEl); App.onSlide(fitEl.closest('.slide'), fitPhone);
   go(0);
 };
 </script>
